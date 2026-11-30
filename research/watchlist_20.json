@@ -1,0 +1,86 @@
+{
+  "source": "leeyonsei78/stock-monitor config/config.yaml monitor.watchlist",
+  "count": 20,
+  "stocks": [
+    {
+      "ticker": "005930",
+      "name": "삼성전자"
+    },
+    {
+      "ticker": "000660",
+      "name": "SK하이닉스"
+    },
+    {
+      "ticker": "035420",
+      "name": "NAVER"
+    },
+    {
+      "ticker": "051910",
+      "name": "LG화학"
+    },
+    {
+      "ticker": "005380",
+      "name": "현대차"
+    },
+    {
+      "ticker": "207940",
+      "name": "삼성바이오로직스"
+    },
+    {
+      "ticker": "105560",
+      "name": "KB금융"
+    },
+    {
+      "ticker": "005490",
+      "name": "POSCO홀딩스"
+    },
+    {
+      "ticker": "012450",
+      "name": "한화에어로스페이스"
+    },
+    {
+      "ticker": "035720",
+      "name": "카카오"
+    },
+    {
+      "ticker": "009540",
+      "name": "HD한국조선해양"
+    },
+    {
+      "ticker": "034020",
+      "name": "두산에너빌리티"
+    },
+    {
+      "ticker": "041190",
+      "name": "우리기술투자"
+    },
+    {
+      "ticker": "277810",
+      "name": "레인보우로보틱스"
+    },
+    {
+      "ticker": "377300",
+      "name": "카카오페이"
+    },
+    {
+      "ticker": "132030",
+      "name": "KODEX 골드선물(H)"
+    },
+    {
+      "ticker": "017670",
+      "name": "SK텔레콤"
+    },
+    {
+      "ticker": "010950",
+      "name": "S-Oil"
+    },
+    {
+      "ticker": "090430",
+      "name": "아모레퍼시픽"
+    },
+    {
+      "ticker": "352820",
+      "name": "하이브"
+    }
+  ]
+}
