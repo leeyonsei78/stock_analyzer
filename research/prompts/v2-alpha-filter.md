@@ -10,4 +10,6 @@
   4. 장기 시계열 비교(`stock-monitor` 1:1 대조): 매일 국내 마감(`16:00`)·미국 마감(`06:00`) 시점에 1거래일 뒤·3거래일 뒤 종가 기준 수익률 및 적중률 추가 기록
 - **이중 트랙(Track A / Track B) 기록**:
   - **Track A (전체 시장 자유 탐색)**: 국내·미국 전체 시장에서 5종목 선정(카드·Notion DB·`research_log.jsonl` 기록)
-  - **Track B (`watchlist_20` 고정 풀)**: 국내장 시간대(`08:00~16:00 KST`)마다 `stock-monitor`와 동일한 고정 풀(`research/watchlist_20.json`) 안에서만 5종목을 별도 선정해 `research_log.jsonl`의 `watchlist_20_picks`에 함께 기록하고, 카드·주간 성적표에서도 Track A와 나란히 비교(1시간 뒤 및 1·3거래일 종가 비교용)
+  - **Track B (`universe_50` 고정 풀 · 50종목)**: 국내장 시간대(`08:00~16:00 KST`)마다 `stock-monitor`와 동일한 고정 풀(`research/universe_50.json` — 2026-12-01 `watchlist_20`에서 확장) 안에서만 5종목을 별도 선정해 `research_log.jsonl`의 `universe_50_picks`에 함께 기록하고, 카드·주간 성적표에서도 Track A와 나란히 비교(1시간 뒤 및 1·3거래일 종가 비교용)
+    - 풀 구성: 코스피 45(그중 `132030` KODEX 골드선물(H)은 ETF) + 코스닥 5(`041190`·`277810`·`196170`·`247540`·`058470`) = 50종목. 종목코드·종목명·소속시장은 2026-12-01 네이버금융 종목 기본정보로 50종목 전수 확인했고, `stock-monitor`의 `config/config.yaml` `monitor.watchlist`와 1:1로 동일
+    - 표기 변경: 2026-11-30까지 기록된 `watchlist_20_picks`(20종목 풀)는 이전 버전이며, 2026-12-01 08:00 이후부터는 `universe_50_picks`로 기록한다(풀이 달라 두 필드를 합쳐 집계하지 말 것)
