@@ -636,16 +636,26 @@ def build_record(
 
 
 # ---------------------------------------------------------------- git
+def _run_git(args: list[str], cwd: Path) -> tuple[int, str]:
+    """git 실행(인코딩·미설치 상황을 Traceback 없이 처리)."""
+    try:
+        proc = subprocess.run(
+            ["git", *args], cwd=str(cwd), capture_output=True, text=True,
+            encoding="utf-8", errors="replace",
+        )
+    except FileNotFoundError:
+        return 127, "git 실행 파일을 찾을 수 없습니다. Git을 설치한 뒤 다시 시도하세요."
+    except Exception as exc:  # noqa: BLE001
+        return 1, f"{type(exc).__name__}: {exc}"
+    return proc.returncode, (proc.stdout + proc.stderr).strip()
+
+
 def git_pull(repo_root: Path) -> tuple[bool, str]:
     """저장소를 최신화해 그날 낮에 쌓인 Arm 1 스냅샷을 받아온다."""
     if not (repo_root / ".git").exists():
         return False, f"{repo_root} 가 git 저장소가 아닙니다"
-    proc = subprocess.run(
-        ["git", "pull", "--rebase", "--autostash", "origin", "main"],
-        cwd=str(repo_root), capture_output=True, text=True,
-    )
-    out = (proc.stdout + proc.stderr).strip()
-    return proc.returncode == 0, out
+    code, out = _run_git(["pull", "--rebase", "--autostash", "origin", "main"], repo_root)
+    return code == 0, out
 
 
 def git_push_log(log_path: Path, count: int, repo_root: Path) -> tuple[bool, str]:
@@ -661,8 +671,7 @@ def git_push_log(log_path: Path, count: int, repo_root: Path) -> tuple[bool, str
     message = f"data(local-llm): 로컬 LLM 재주입 {count}건 기록 {stamp} KST"
 
     def run(args: list[str]) -> tuple[int, str]:
-        proc = subprocess.run(["git", *args], cwd=str(repo_root), capture_output=True, text=True)
-        return proc.returncode, (proc.stdout + proc.stderr).strip()
+        return _run_git(args, repo_root)
 
     code, out = run(["add", str(rel)])
     if code != 0:
