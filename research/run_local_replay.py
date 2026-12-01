@@ -248,12 +248,17 @@ def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str 
         pass
 
     # 2) ```json ... ``` 코드펜스 (여러 개면 picks가 들어 있는 첫 블록)
+    fence_fallback: dict | None = None
     for block in re.findall(r"```(?:json|JSON|Json)?\s*(.*?)```", raw, re.S):
         body = block.strip()
         try:
             obj = json.loads(body)
             if isinstance(obj, dict):
-                return obj, None, "code_fence"
+                if "picks" in obj:
+                    return obj, None, "code_fence"
+                if fence_fallback is None:
+                    fence_fallback = obj
+                continue
         except json.JSONDecodeError:
             pass
         for candidate in _balanced_objects(body):
@@ -262,7 +267,12 @@ def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str 
             except json.JSONDecodeError:
                 continue
             if isinstance(obj, dict):
-                return obj, None, "code_fence"
+                if "picks" in obj:
+                    return obj, None, "code_fence"
+                if fence_fallback is None:
+                    fence_fallback = obj
+    if fence_fallback is not None:
+        return fence_fallback, None, "code_fence"
 
     # 3) 본문에 섞인 JSON 객체 (문자열 안 중괄호 무시)
     fallback: dict | None = None
