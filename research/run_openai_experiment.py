@@ -633,6 +633,17 @@ def main(argv: list[str] | None = None) -> int:
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
 
+    # 0) 키 점검(dry-run 제외) — 수집 전에 즉시 실패해 무의미한 호출지출을 막는다
+    if not args.dry_run and not api_key:
+        print(
+            "[error] OPENAI_API_KEY 환경변수가 없습니다(또는 비어 있습니다).\n"
+            "  · 로컬: 저장소 루트 .env 에 OPENAI_API_KEY=sk-... 를 넣거나 export 로 지정하세요.\n"
+            "  · GitHub Actions: Settings → Secrets and variables → Actions 에 OPENAI_API_KEY 를 등록하세요.\n"
+            "  · 키 없이 수집·프롬프트 조립만 확인하려면 --dry-run 을 붙이세요.",
+            file=sys.stderr,
+        )
+        return 1
+
     # 1) 유니버스·규칙
     try:
         universe = load_universe()
@@ -756,18 +767,7 @@ def main(argv: list[str] | None = None) -> int:
             print("[dry-run] OPENAI_API_KEY 없음 — 키를 등록하면 같은 명령에서 --dry-run 만 빼고 실행하면 됩니다.")
         return 0
 
-    # 5) 키 점검
-    if not api_key:
-        print(
-            "[error] OPENAI_API_KEY 환경변수가 없습니다.\n"
-            "  · 로컬: 저장소 루트 .env 에 OPENAI_API_KEY=sk-... 를 넣거나 export 로 지정하세요.\n"
-            "  · GitHub Actions: Settings → Secrets and variables → Actions 에 OPENAI_API_KEY 를 등록하세요.\n"
-            "  · 키 없이 수집·프롬프트 조립만 확인하려면 --dry-run 을 붙이세요.",
-            file=sys.stderr,
-        )
-        return 1
-
-    # 6) API 호출
+    # 5) API 호출 (키는 0) 단계에서 미리 확인함)
     print(f"[info] OpenAI 호출: model={MODEL_ID} temperature={TEMPERATURE} seed={SEED} "
           f"endpoint={base_url}/chat/completions")
     call = call_openai(system, user, api_key, base_url=base_url, timeout=args.timeout)
