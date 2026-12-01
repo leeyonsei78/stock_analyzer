@@ -1,0 +1,594 @@
+"""run_local_replay.py 오프라인 테스트 (표준 라이브러리 unittest만 사용).
+
+실행:
+    python -m unittest discover -s research/tests -v
+
+네트워크를 쓰지 않는다: 로컬 LLM 엔드포인트는 127.0.0.1 의 mock OpenAI 호환 서버로 대체하고,
+소스 스냅샷은 (a) 합성 JSONL (b) 실제 `data/openai_gpt54mini_log.jsonl` 두 가지로 검증한다.
+"""
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+RESEARCH_DIR = TESTS_DIR.parent
+REAL_SOURCE_LOG = RESEARCH_DIR / "data" / "openai_gpt54mini_log.jsonl"
+
+_spec = importlib.util.spec_from_file_location("run_local_replay", RESEARCH_DIR / "run_local_replay.py")
+rlr = importlib.util.module_from_spec(_spec)
+sys.modules["run_local_replay"] = rlr
+_spec.loader.exec_module(rlr)  # type: ignore[union-attr]
+
+# 규칙 위반(+4%) 케이스를 만들기 위한 픽서 종목
+QUOTES = {
+    "005930": {"price": 194700.0, "change_pct": 1.56, "market_status": "OPEN"},
+    "000660": {"price": 1295000.0, "change_pct": 4.69, "market_status": "OPEN"},   # 과열(+4% 이상)
+    "035420": {"price": 164100.0, "change_pct": 0.43, "market_status": "OPEN"},
+    "105560": {"price": 145600.0, "change_pct": 0.41, "market_status": "OPEN"},
+    "207940": {"price": 1203000.0, "change_pct": -0.25, "market_status": "OPEN"},
+    "010120": {"price": 144000.0, "change_pct": 9.42, "market_status": "OPEN"},    # 과열
+}
+
+
+def picks_content(tickers=("005930", "035420", "105560", "207940", "010120"),
+                  actions=None) -> str:
+    actions = actions or ["매수(분할)"] * len(tickers)
+    picks = [
+        {"rank": i, "ticker": t, "name": {"005930": "삼성전자", "000660": "SK하이닉스", "035420": "NAVER",
+                                          "105560": "KB금융", "207940": "삼성바이오로직스",
+                                          "010120": "LS ELECTRIC"}.get(t, t),
+         "action": a, "confidence": 0.5, "rationale": "스냅샷 근거", "risk": "변동성"}
+        for i, (t, a) in enumerate(zip(tickers, actions), 1)
+    ]
+    return json.dumps({"market_view": "테스트 시장관", "picks": picks}, ensure_ascii=False)
+
+
+def completion(content: str, finish_reason: str = "stop", model: str = "qwen2.5:14b",
+               usage: dict | None = None) -> dict:
+    return {
+        "id": "chatcmpl-local-test",
+        "object": "chat.completion",
+        "created": 1764554400,
+        "model": model,
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
+                     "finish_reason": finish_reason}],
+        "usage": usage if usage is not None else {"prompt_tokens": 4977, "completion_tokens": 700, "total_tokens": 5677},
+    }
+
+
+class MockLocal:
+    """OpenAI 호환 최소 서버. GET /models, POST /chat/completions, POST /api/show."""
+
+    def __init__(self, responses, models=("qwen2.5:14b",), context_length: int | None = None):
+        self.responses = list(responses)
+        self.models = list(models)
+        self.context_length = context_length
+        self.requests: list[dict] = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def _send(self, status: int, payload):
+                raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self):  # noqa: N802
+                outer.requests.append({"method": "GET", "path": self.path})
+                if self.path.rstrip("/").endswith("/v1/models"):
+                    self._send(200, {"object": "list", "data": [{"id": m, "object": "model"} for m in outer.models]})
+                else:
+                    self._send(404, {"error": {"message": "not found"}})
+
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+                outer.requests.append({"method": "POST", "path": self.path, "body": body,
+                                       "authorization": self.headers.get("Authorization")})
+                if self.path.rstrip("/").endswith("/api/show"):
+                    if outer.context_length is None:
+                        self._send(404, {"error": "not an ollama server"})
+                    else:
+                        self._send(200, {"model_info": {"qwen2.context_length": outer.context_length},
+                                         "parameters": f"num_ctx {outer.context_length}"})
+                    return
+                if not outer.responses:
+                    self._send(500, {"error": {"message": "no more mock responses"}})
+                    return
+                status, payload = outer.responses.pop(0) if len(outer.responses) > 1 else outer.responses[0]
+                self._send(status, payload)
+
+            def log_message(self, *args):
+                return
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self.httpd.server_address[1]
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/v1"
+
+    @property
+    def chat_requests(self) -> list[dict]:
+        return [r for r in self.requests if r["method"] == "POST" and r["path"].endswith("/chat/completions")]
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def source_record(run_id: str = "20261201T090000+0900-gpt-5.4-mini",
+                  timestamp: str = "2026-12-01T09:00:00+09:00",
+                  quotes: dict | None = None,
+                  system: str = "SYSTEM RULES: 추격 매수 필터 +4% ...",
+                  user: str = "USER SNAPSHOT: 50종목 시세 ...") -> dict:
+    return {
+        "schema": "openai_fixed_experiment/1",
+        "run_id": run_id,
+        "experiment_arm": "T1-LLM-Fixed-API",
+        "model": "gpt-5.4-mini",
+        "timestamp_kst": timestamp,
+        "status": "ok",
+        "system_prompt": system,
+        "user_prompt": user,
+        "quotes": dict(quotes if quotes is not None else QUOTES),
+        "hashes": {"prompt_sha256": rlr.t1.sha256_text(system + "\n\n" + user)},
+    }
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.source = self.dir / "source.jsonl"
+        self.log = self.dir / "local.jsonl"
+        self._env = dict(os.environ)
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self._env)
+        self.tmp.cleanup()
+
+    def write_source(self, records: list[dict]):
+        self.source.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n",
+                               encoding="utf-8")
+
+    def run_main(self, extra, source: Path | None = None):
+        argv = ["--source-log", str(source or self.source), "--log-path", str(self.log), *extra]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = rlr.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def read_log(self) -> list[dict]:
+        if not self.log.exists():
+            return []
+        return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+# ------------------------------------------------------------------ JSON 추출 단위 테스트
+class TestJsonExtraction(unittest.TestCase):
+    def test_direct_json(self):
+        obj, err, how = rlr.extract_json_object('{"picks": [1]}')
+        self.assertEqual(obj, {"picks": [1]})
+        self.assertIsNone(err)
+        self.assertEqual(how, "direct")
+
+    def test_code_fence_with_prose(self):
+        text = "아래는 결과입니다.\n```json\n" + picks_content() + "\n```\n참고하세요."
+        obj, err, how = rlr.extract_json_object(text)
+        self.assertIsNone(err)
+        self.assertEqual(how, "code_fence")
+        self.assertEqual(len(obj["picks"]), 5)
+
+    def test_embedded_json_with_braces_inside_strings(self):
+        text = ('설명: {"market_view": "지수 {상승} 흐름", "picks": [{"rank": 1, "ticker": "005930", '
+                '"action": "매수(분할)", "rationale": "수치 {인용}", "confidence": 0.5}]} 끝')
+        obj, err, how = rlr.extract_json_object(text)
+        self.assertIsNone(err)
+        self.assertEqual(how, "embedded")
+        self.assertEqual(obj["picks"][0]["ticker"], "005930")
+        self.assertEqual(obj["market_view"], "지수 {상승} 흐름")
+
+    def test_truncated_response_repaired(self):
+        full = picks_content()
+        truncated = full[: int(len(full) * 0.8)]  # max_tokens로 잘린 상황
+        obj, err, how = rlr.extract_json_object(truncated)
+        self.assertIsNotNone(obj, f"복구 실패: {err}")
+        self.assertEqual(how, "repaired_truncated")
+        self.assertIn("picks", obj)
+        self.assertGreaterEqual(len(obj["picks"]), 3)
+
+    def test_no_json_returns_error(self):
+        obj, err, how = rlr.extract_json_object("죄송합니다. 답변을 생성할 수 없습니다.")
+        self.assertIsNone(obj)
+        self.assertIsNone(how)
+        self.assertIn("찾지 못했습니다", err)
+
+    def test_empty_content(self):
+        obj, err, _ = rlr.extract_json_object("")
+        self.assertIsNone(obj)
+        self.assertIn("비어", err)
+
+
+# ------------------------------------------------------------------ 스킵/필터
+class TestSkipLogic(Base):
+    def test_skips_already_recorded_pair(self):
+        rec_a = source_record("20261201T090000+0900-gpt-5.4-mini", "2026-12-01T09:00:00+09:00")
+        rec_b = source_record("20261201T100000+0900-gpt-5.4-mini", "2026-12-01T10:00:00+09:00")
+        self.write_source([rec_a, rec_b])
+        self.log.write_text(json.dumps({"source_run_id": rec_a["run_id"], "model": "qwen2.5:14b",
+                                        "status": "ok"}, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, err = self.run_main(["--base-url", mock.base_url])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0, err + out)
+        self.assertEqual(len(chats), 1, "이미 기록된 스냅샷은 호출하면 안 된다")
+        self.assertEqual(len(self.read_log()), 2)
+        self.assertEqual(self.read_log()[-1]["source_run_id"], rec_b["run_id"])
+        self.assertIn("이미 기록됨 1건", out)
+
+    def test_same_snapshot_other_model_is_not_skipped(self):
+        rec = source_record()
+        self.write_source([rec])
+        self.log.write_text(json.dumps({"source_run_id": rec["run_id"], "model": "qwen2.5:14b",
+                                        "status": "ok"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        with MockLocal([(200, completion(picks_content(), model="exaone3.5:7.8b"))],
+                       models=("exaone3.5:7.8b",)) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--model", "exaone3.5:7.8b"])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(self.read_log()[-1]["model"], "exaone3.5:7.8b")
+
+    def test_force_reruns_recorded_snapshot(self):
+        rec = source_record()
+        self.write_source([rec])
+        self.log.write_text(json.dumps({"source_run_id": rec["run_id"], "model": "qwen2.5:14b",
+                                        "status": "parse_error"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--force"])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(len(self.read_log()), 2)
+
+    def test_date_filter_and_limit(self):
+        self.write_source([
+            source_record("A1", "2026-12-01T09:00:00+09:00"),
+            source_record("A2", "2026-12-01T10:00:00+09:00"),
+            source_record("A3", "2026-12-02T09:00:00+09:00"),
+        ])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, err = self.run_main(["--base-url", mock.base_url, "--date", "2026-12-01", "--limit", "1"])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0, err + out)
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(self.read_log()[0]["source_run_id"], "A1")
+
+    def test_only_run_id(self):
+        self.write_source([source_record("A1", "2026-12-01T09:00:00+09:00"),
+                           source_record("A2", "2026-12-01T10:00:00+09:00")])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--only-run-id", "A2"])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(self.read_log()[0]["source_run_id"], "A2")
+
+    def test_no_pending_returns_zero_without_call(self):
+        rec = source_record()
+        self.write_source([rec])
+        self.log.write_text(json.dumps({"source_run_id": rec["run_id"], "model": "qwen2.5:14b"}) + "\n",
+                            encoding="utf-8")
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, _ = self.run_main(["--base-url", mock.base_url, "--no-preflight"])
+            chats = mock.chat_requests
+        self.assertEqual(code, 0)
+        self.assertEqual(chats, [])
+        self.assertIn("새로 실행할 스냅샷이 없습니다", out)
+
+
+# ------------------------------------------------------------------ 호출·기록 내용
+class TestReplayRecord(Base):
+    def test_prompt_is_byte_identical_and_recorded(self):
+        rec = source_record()
+        self.write_source([rec])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+            sent = mock.chat_requests[0]
+        self.assertEqual(code, 0, err)
+
+        # ── 공정 비교의 핵심: Arm 1이 실제 전송한 프롬프트가 바이트 단위로 같아야 한다
+        self.assertEqual(sent["body"]["messages"][0]["content"], rec["system_prompt"])
+        self.assertEqual(sent["body"]["messages"][1]["content"], rec["user_prompt"])
+        self.assertEqual(sent["body"]["model"], "qwen2.5:14b")
+        self.assertEqual(sent["body"]["temperature"], 0.0)
+        self.assertEqual(sent["body"]["seed"], 42)
+        self.assertEqual(sent["body"]["max_tokens"], 2000)
+        self.assertFalse(sent["body"].get("stream", False))
+
+        record = self.read_log()[0]
+        self.assertEqual(record["schema"], "local_llm_replay/1")
+        self.assertEqual(record["experiment_arm"], "T1-Local-OpenWeight")
+        self.assertEqual(record["track"], "B-Fixed50")
+        self.assertEqual(record["source_run_id"], rec["run_id"])
+        self.assertEqual(record["source_model"], "gpt-5.4-mini")
+        self.assertEqual(record["model"], "qwen2.5:14b")
+        self.assertEqual(record["model_reported"], "qwen2.5:14b")
+        self.assertEqual(record["prompt_sha256"], rec["hashes"]["prompt_sha256"])
+        self.assertEqual(record["prompt_sha256_recomputed"], rec["hashes"]["prompt_sha256"])
+        self.assertEqual(record["prompt_sha256"], record["prompt_sha256_recomputed"])
+        self.assertTrue(record["timestamp_kst"].endswith("+09:00"))
+        self.assertGreater(record["latency_ms"], 0)
+        self.assertEqual(record["usage"]["total_tokens"], 5677)
+        self.assertGreater(record["tokens_per_sec"], 0)
+        self.assertEqual(record["status"], "ok")
+        self.assertTrue(record["validation"]["ok"])
+        self.assertEqual(len(record["picks_snapshot"]), 5)
+        self.assertEqual(record["picks_snapshot"][0]["ticker"], "005930")
+        self.assertEqual(record["picks_snapshot"][0]["price_at_recommendation"], 194700.0)
+        self.assertEqual(record["picks_snapshot"][0]["recommended_at_kst"], rec["timestamp_kst"])
+        self.assertEqual(record["raw_response"]["id"], "chatcmpl-local-test")
+        self.assertFalse(record["parameters_modified_from_track_default"])
+
+    def test_code_fenced_local_output_is_parsed(self):
+        self.write_source([source_record()])
+        fenced = "물론입니다. 아래 JSON이 답입니다.\n```json\n" + picks_content() + "\n```"
+        with MockLocal([(200, completion(fenced))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+        self.assertEqual(code, 0, err)
+        rec = self.read_log()[0]
+        self.assertEqual(rec["status"], "ok")
+        self.assertEqual(rec["parse_strategy"], "code_fence")
+        self.assertIsNone(rec["parse_error"])
+        self.assertEqual(rec["response_content"], fenced)
+
+    def test_rule_violation_is_recorded_but_not_a_failure(self):
+        self.write_source([source_record()])
+        # 000660 은 +4.69% (과열) → 매수 선택 시 규칙 위반, 010120 은 +9.42% (과열)
+        content = picks_content(tickers=("000660", "005930", "035420", "105560", "207940"),
+                                actions=("매수(분할)", "매수(분할)", "매수(분할)", "관망", "관망"))
+        with MockLocal([(200, completion(content))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+        self.assertEqual(code, 0, err)
+        rec = self.read_log()[0]
+        self.assertEqual(rec["status"], "ok")
+        self.assertTrue(rec["validation"]["ok"])
+        self.assertEqual(len(rec["rule_violations"]), 1)
+        self.assertIn("000660", rec["rule_violations"][0])
+        self.assertIn("추격매수", rec["rule_violations"][0])
+        self.assertEqual(rec["validation"]["rule_violations"], rec["rule_violations"])
+
+    def test_parse_error_is_recorded_and_counts_as_done(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion("죄송하지만 JSON으로 답할 수 없습니다."))]) as mock:
+            code, _, _ = self.run_main(["--base-url", mock.base_url])
+        self.assertEqual(code, 0, "파싱 실패는 실행 실패가 아니라 기록 대상이다")
+        rec = self.read_log()[0]
+        self.assertEqual(rec["status"], "parse_error")
+        self.assertIn("찾지 못했습니다", rec["parse_error"])
+        self.assertIsNone(rec["parsed"])
+        self.assertEqual(rec["validation"]["ok"], False)
+
+        # 두 번째 실행에서는 같은 (source_run_id, model)을 건너뛴다
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, _ = self.run_main(["--base-url", mock.base_url])
+            self.assertEqual(mock.chat_requests, [])
+        self.assertEqual(code, 0)
+        self.assertIn("새로 실행할 스냅샷이 없습니다", out)
+
+    def test_invalid_pick_count_marks_invalid(self):
+        self.write_source([source_record()])
+        bad = json.loads(picks_content())
+        bad["picks"] = bad["picks"][:4]
+        with MockLocal([(200, completion(json.dumps(bad, ensure_ascii=False)))]) as mock:
+            code, _, _ = self.run_main(["--base-url", mock.base_url])
+        self.assertEqual(code, 0)
+        rec = self.read_log()[0]
+        self.assertEqual(rec["status"], "invalid")
+        self.assertTrue(any("개수" in e for e in rec["validation"]["errors"]))
+
+    def test_temperature_rejected_is_stripped_and_recorded(self):
+        self.write_source([source_record()])
+        err400 = (400, {"error": {"message": "Unsupported parameter: 'temperature' is not supported with this model.",
+                                  "type": "invalid_request_error", "code": "unsupported_parameter"}})
+        with MockLocal([err400, (200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+            second = mock.chat_requests[1]["body"]
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("temperature", second)
+        self.assertEqual(second["seed"], 42)
+        rec = self.read_log()[0]
+        self.assertEqual(rec["status"], "ok")
+        self.assertTrue(any(a.get("removed") == "temperature" for a in rec["parameter_adjustments"]))
+        self.assertNotIn("temperature", rec["parameters_effective"])
+
+    def test_server_error_retried(self):
+        self.write_source([source_record()])
+        with MockLocal([(500, {"error": {"message": "boom"}}), (200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--retries", "1"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual([a["status"] for a in self.read_log()[0]["http_attempts"]], [500, 200])
+
+    def test_json_mode_sends_response_format(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            self.run_main(["--base-url", mock.base_url, "--json-mode"])
+            sent = mock.chat_requests[0]["body"]
+        self.assertEqual(sent["response_format"], {"type": "json_object"})
+        self.assertEqual(self.read_log()[0]["parameters_requested"]["response_format"], {"type": "json_object"})
+
+    def test_custom_parameters_are_flagged(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            self.run_main(["--base-url", mock.base_url, "--temperature", "0.3"])
+        self.assertTrue(self.read_log()[0]["parameters_modified_from_track_default"])
+
+
+# ------------------------------------------------------------------ 사전 점검·실패 처리
+class TestPreflight(Base):
+    def test_missing_model_exits_2(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))], models=("llama3.2:3b",)) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--model", "qwen2.5:14b"])
+            self.assertEqual(mock.chat_requests, [])
+        self.assertEqual(code, 2)
+        self.assertIn("llama3.2:3b", err)
+        self.assertIn("ollama pull", err)
+
+    def test_model_tag_variant_is_accepted(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))],
+                       models=("qwen2.5:14b-instruct-q4_K_M",)) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--model", "qwen2.5:14b"])
+        self.assertEqual(code, 0, err)
+
+    def test_small_context_aborts(self):
+        # 실제 Arm 1 프롬프트와 비슷한 길이(≈6,000토큰 추정)로 만든다
+        self.write_source([source_record(user="USER SNAPSHOT " + "가" * 9000)])
+        with MockLocal([(200, completion(picks_content()))], context_length=4096) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+            self.assertEqual(mock.chat_requests, [])
+        self.assertEqual(code, 2)
+        self.assertIn("OLLAMA_CONTEXT_LENGTH", err)
+
+    def test_large_context_passes_and_is_recorded(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))], context_length=8192) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read_log()[0]["context_window"], 8192)
+
+    def test_connection_refused_exits_1_and_writes_nothing(self):
+        self.write_source([source_record()])
+        # 아무도 듣지 않는 포트
+        code, _, err = self.run_main(["--base-url", "http://127.0.0.1:9/v1", "--retries", "0"])
+        self.assertEqual(code, 1)
+        self.assertIn("연결", err)
+        self.assertEqual(self.read_log(), [], "연결 실패는 기록하지 않고 다음 실행에서 재시도되어야 한다")
+
+    def test_list_models(self):
+        with MockLocal([], models=("qwen2.5:14b", "exaone3.5:7.8b")) as mock:
+            code, out, _ = self.run_main(["--base-url", mock.base_url, "--list-models"])
+        self.assertEqual(code, 0)
+        self.assertIn("qwen2.5:14b", out)
+        self.assertIn("exaone3.5:7.8b", out)
+
+    def test_dry_run_does_not_call(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, _ = self.run_main(["--base-url", mock.base_url, "--dry-run"])
+            self.assertEqual(mock.requests, [])
+        self.assertEqual(code, 0)
+        self.assertIn("dry-run", out)
+        self.assertEqual(self.read_log(), [])
+
+
+# ------------------------------------------------------------------ E2E: 실제 Arm 1 로그
+class TestRealSourceLog(Base):
+    def test_replays_first_real_snapshot_verbatim(self):
+        self.assertTrue(REAL_SOURCE_LOG.exists(), "실제 Arm 1 로그가 필요하다")
+        real = [json.loads(line) for line in REAL_SOURCE_LOG.read_text(encoding="utf-8").splitlines() if line.strip()]
+        usable = [r for r in real if r.get("status") == "ok" and r.get("system_prompt")]
+        self.assertGreaterEqual(len(usable), 1)
+        expected = usable[0]
+
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, err = self.run_main(["--base-url", mock.base_url, "--limit", "1"],
+                                          source=REAL_SOURCE_LOG)
+            sent = mock.chat_requests[0]
+        self.assertEqual(code, 0, err + out)
+
+        self.assertEqual(sent["body"]["messages"][0]["content"], expected["system_prompt"])
+        self.assertEqual(sent["body"]["messages"][1]["content"], expected["user_prompt"])
+        self.assertIn("추격 매수 필터", sent["body"]["messages"][0]["content"])
+        for ticker in ("005930", "000660", "035420"):
+            self.assertIn(ticker, sent["body"]["messages"][1]["content"])
+
+        rec = self.read_log()[0]
+        self.assertEqual(rec["source_run_id"], expected["run_id"])
+        self.assertEqual(rec["prompt_sha256"], expected["hashes"]["prompt_sha256"])
+        self.assertEqual(rec["prompt_sha256"], rec["prompt_sha256_recomputed"])
+        self.assertEqual(rec["source_timestamp_kst"], expected["timestamp_kst"])
+        self.assertEqual(len(rec["picks_snapshot"]), 5)
+        self.assertEqual(len(expected["quotes"]), 50)
+
+
+# ------------------------------------------------------------------ git
+class TestGitPush(Base):
+    def test_git_push_failure_keeps_log_and_exits_3(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--git-push",
+                                          "--repo-root", str(self.dir / "not-a-repo")])
+        self.assertEqual(code, 3)
+        self.assertEqual(len(self.read_log()), 1, "푸시 실패해도 기록은 남아야 한다")
+        self.assertIn("git add", err)
+        self.assertIn("git push origin main", err)
+
+    def test_git_pull_failure_is_not_fatal(self):
+        self.write_source([source_record()])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--git-pull",
+                                          "--repo-root", str(self.dir / "not-a-repo")])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(self.read_log()), 1)
+        self.assertIn("최신화 실패", err)
+
+    def _git(self, cwd: Path, *args: str) -> str:
+        import subprocess
+        proc = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return proc.stdout.strip()
+
+    def test_git_push_commits_and_pushes_log(self):
+        import subprocess
+        if subprocess.run(["git", "--version"], capture_output=True).returncode != 0:
+            self.skipTest("git 없음")
+        work = self.dir / "work"
+        bare = self.dir / "origin.git"
+        (work / "research" / "data").mkdir(parents=True)
+        self._git(self.dir, "init", "--bare", str(bare))
+        self._git(self.dir, "init", "-b", "main", str(work))
+        self._git(work, "config", "user.email", "test@example.com")
+        self._git(work, "config", "user.name", "test")
+        self._git(work, "remote", "add", "origin", str(bare))
+        (work / "README.md").write_text("init\n", encoding="utf-8")
+        self._git(work, "add", ".")
+        self._git(work, "commit", "-m", "init")
+        self._git(work, "push", "-u", "origin", "main")
+
+        self.write_source([source_record()])
+        log = work / "research" / "data" / "local_llm_log.jsonl"
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = rlr.main(["--source-log", str(self.source), "--log-path", str(log),
+                                 "--base-url", mock.base_url, "--git-push", "--repo-root", str(work)])
+        self.assertEqual(code, 0, err.getvalue() + out.getvalue())
+        self.assertIn("data(local-llm)", self._git(work, "log", "-1", "--pretty=%s"))
+        shown = self._git(bare, "show", "main:research/data/local_llm_log.jsonl")
+        self.assertIn("source_run_id", shown)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
