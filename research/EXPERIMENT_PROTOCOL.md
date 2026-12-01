@@ -21,13 +21,13 @@
 
 ### Arm 1 — Treatment 1 (`LLM-Fixed-API`, model = `gpt-5.4-mini`)
 - **재현성 기준선(Reproducibility Baseline)**: 모델 ID·파라미터·프롬프트·입력이 전부 공개·고정된 **단일 API 호출 1회**.
-- 고정 파라미터(동결): `model="gpt-5.4-mini"`, `temperature=0.0`, `seed=42`(모델이 지원하는 경우 전송·로그에 명시, 미지원 시 생략 사실을 로그에 기록), `response_format={"type": "json_object"}`, `max_completion_tokens=2000`.
+- 고정 파라미터(동결): `model="gpt-5.4-mini"`, `temperature=0.0`, `seed=42` (**2026-12-01 첫 실측 run `#46560659958`에서 `temperature=0.0` 및 `seed=42` 모두 공식 지원·무조정 확인, 1회 사용량 5,672 tokens**), `response_format={"type": "json_object"}`, `max_completion_tokens=2000`.
 - 고정 프롬프트: `prompts/v2-alpha-filter.md` **원문을 시스템 프롬프트에 그대로 포함**. 프롬프트 파일이 바뀌면 해시가 바뀌므로 드리프트가 로그에서 즉시 드러난다.
 - 고정 입력(스냅샷, 매 실행 시각 기준): ① `universe_50.json` 50종목 시세(현재가·당일 등락률·시가/고가/저가·거래량·거래대금) ② KOSPI·KOSDAQ 지수 ③ 당일 증시 뉴스 헤드라인(네이버 종목 뉴스 + 한국경제/연합뉴스 RSS).
 - **웹 검색·도구 호출·다단계 추론 없음.** 입력 스냅샷 외의 정보는 사용하지 않는다(이 점이 Arm 2와의 처치 차이).
 - 유니버스: **Track B(고정 50종목)** 만. → 3파전 비교는 Track B에서 성립한다.
 - 구현: `research/run_openai_experiment.py`, 로그: `research/data/openai_gpt54mini_log.jsonl`.
-- 실행: 평일 `09:00–15:00 KST` 정시(GitHub Actions, `research/workflows/openai_experiment.yml` 참고).
+- 실행: 평일 `09:00–15:00 KST` 정시(GitHub Actions `.github/workflows/openai_experiment.yml` 및 정시 `workflow_dispatch` 동시 트리거).
 
 ### Arm 2 — Treatment 2 (`Autonomous-Agent`, Black-box Commercial Agent)
 - 실시간 웹 검색·뉴스 맥락 수집·다단계 추론을 **자율적으로** 수행하는 상용 에이전트 시스템(모델·검색 전략·내부 프롬프트는 블랙박스).
