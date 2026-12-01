@@ -1,0 +1,99 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Treatment 1 (LLM-Fixed-API, gpt-5.4-mini) 자동 실행 워크플로 템플릿
+#
+# ▶ 이 파일은 "템플릿"입니다. 실행되려면 GitHub 웹에서 아래 경로로 복사해야 합니다.
+#     research/workflows/openai_experiment.yml  →  .github/workflows/openai_experiment.yml
+#   (Pickle의 GitHub App 에 workflows 권한이 없어 .github/workflows/ 에 직접 푸시하지 않았습니다.)
+#
+# ▶ 준비물 (딱 하나)
+#     Settings → Secrets and variables → Actions → New repository secret
+#       Name:  OPENAI_API_KEY
+#       Value: sk-... (OpenAI API 키)
+#
+# ▶ 실행 시각
+#     평일 09:00 ~ 15:00 KST 정시, 매시 1회 (UTC 00:00~06:00)
+#     · GitHub cron 은 부하에 따라 수 분 늦게 시작할 수 있습니다. 실제 실행 시각은
+#       로그의 timestamp_kst 에 기록되므로 사후 검증에는 영향이 없습니다.
+#     · 공개 저장소에서 60일간 저장소 활동이 없으면 GitHub 이 스케줄을 자동 비활성화합니다.
+#
+# ▶ 수동 실행
+#     Actions → "OpenAI Fixed-API Experiment (gpt-5.4-mini)" → Run workflow
+#       dry_run = true 로 실행하면 API 키 없이 수집·프롬프트 조립까지만 확인합니다.
+# ─────────────────────────────────────────────────────────────────────────────
+name: OpenAI Fixed-API Experiment (gpt-5.4-mini)
+
+on:
+  schedule:
+    # 09,10,11,12,13,14,15시 KST (= 00~06시 UTC), 월~금
+    - cron: "0 0-6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "API 호출 없이 수집·프롬프트 조립만 실행"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # 실행 결과를 research/data/*.jsonl 에 커밋하기 위해 필요
+
+concurrency:
+  group: openai-fixed-experiment
+  cancel-in-progress: false
+
+jobs:
+  run-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 표준 라이브러리만 사용하므로 pip install 단계가 없습니다.
+      - name: Run gpt-5.4-mini experiment
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "${DRY_RUN}" = "true" ]; then
+            python research/run_openai_experiment.py --dry-run
+          else
+            python research/run_openai_experiment.py
+          fi
+
+      # 실패(error 레코드)도 연구 시계열의 일부이므로 항상 커밋을 시도한다.
+      - name: Commit research log
+        if: always()
+        run: |
+          LOG=research/data/openai_gpt54mini_log.jsonl
+          if [ ! -f "$LOG" ]; then
+            echo "로그 파일이 없습니다(API 키 미설정 또는 dry-run). 커밋 생략."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$LOG"
+          if git diff --cached --quiet; then
+            echo "변경 없음."
+            exit 0
+          fi
+          git commit -m "data(openai): gpt-5.4-mini 실험 1회 기록 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST')"
+          git pull --rebase --autostash origin main
+          git push
+
+      - name: Upload record artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openai-experiment-${{ github.run_id }}
+          path: |
+            research/data/openai_gpt54mini_log.jsonl
+            research/data/dry_run/last_payload.json
+          if-no-files-found: ignore
+          retention-days: 14
