@@ -231,6 +231,120 @@ def repair_truncated_json(text: str) -> str | None:
     return None
 
 
+def _has_picks(obj: dict | list) -> bool:
+    """객체에 추천 목록 키가 존재하는지 확인(한국어·영문 동의어 포함)."""
+    if isinstance(obj, list):
+        return True
+    if not isinstance(obj, dict):
+        return False
+    keys = (
+        "picks", "종목", "추천종목", "선정종목", "추천", "recommendations",
+        "stocks", "selected_stocks", "top_picks", "top5", "items", "results", "Picks"
+    )
+    return any(k in obj for k in keys)
+
+
+def normalize_parsed_picks(parsed: dict | None, universe: dict, quotes: dict) -> dict | None:
+    """로컬 LLM이 한국어 키('종목', '종목명', '비고')나 비표준 스키마로 출력했을 때
+    표준 스키마(picks[i].ticker, name, action, rationale)로 변환해 채워 넣는다."""
+    if not isinstance(parsed, dict):
+        if isinstance(parsed, list):
+            parsed = {"picks": parsed}
+        else:
+            return parsed
+
+    # 1) picks 배열 찾기 (한국어/영문 동의어 매핑 및 래핑 해제)
+    candidate_keys = (
+        "picks", "종목", "추천종목", "선정종목", "추천", "recommendations",
+        "stocks", "selected_stocks", "top_picks", "top5", "items", "results", "Picks"
+    )
+    if "picks" not in parsed or not isinstance(parsed["picks"], list):
+        for k in candidate_keys:
+            if k in parsed and isinstance(parsed[k], list):
+                parsed["picks"] = parsed[k]
+                break
+
+    # 중첩 객체(예: {"data": {"picks": [...]}} 또는 {"response": {"종목": [...]}}) 해제
+    if "picks" not in parsed or not isinstance(parsed["picks"], list):
+        for wrap_key in ("data", "response", "result", "output", "결과", "응답"):
+            sub = parsed.get(wrap_key)
+            if isinstance(sub, dict):
+                for k in candidate_keys:
+                    if k in sub and isinstance(sub[k], list):
+                        parsed["picks"] = sub[k]
+                        if "market_view" not in parsed and "market_view" in sub:
+                            parsed["market_view"] = sub["market_view"]
+                        break
+            if "picks" in parsed and isinstance(parsed["picks"], list):
+                break
+
+    picks = parsed.get("picks")
+    if not isinstance(picks, list):
+        return parsed
+
+    # 2) 유니버스 종목 매핑 테이블
+    stocks = universe.get("stocks") or []
+    name_to_stock: dict[str, dict] = {}
+    code_to_stock: dict[str, dict] = {}
+    for s in stocks:
+        code_to_stock[s["ticker"]] = s
+        name_clean = s["name"].replace(" ", "").upper()
+        name_to_stock[name_clean] = s
+
+    normalized: list[dict] = []
+    for pick in picks:
+        if not isinstance(pick, dict):
+            continue
+        p = dict(pick)
+
+        # 코드/이름 정규화
+        ticker = str(p.get("ticker") or p.get("code") or p.get("종목코드") or "").strip()
+        name = str(p.get("name") or p.get("종목명") or p.get("종목") or "").strip()
+
+        if not ticker and name:
+            matched = name_to_stock.get(name.replace(" ", "").upper())
+            if matched:
+                ticker = matched["ticker"]
+                if not name:
+                    name = matched["name"]
+        elif ticker and not name:
+            matched = code_to_stock.get(ticker)
+            if matched:
+                name = matched["name"]
+
+        p["ticker"] = ticker
+        p["name"] = name
+
+        # 액션 정규화 (매수(분할) / 관망)
+        action_raw = str(p.get("action") or p.get("의견") or p.get("매매의견") or p.get("포지션") or "").strip()
+        reason = str(
+            p.get("rationale") or p.get("reason") or p.get("비고") or p.get("근거") or p.get("설명") or ""
+        ).strip()
+
+        if action_raw in ("매수", "BUY", "Buy", "buy", "매수(분할)", "분할매수"):
+            action = "매수(분할)"
+        elif action_raw in ("관망", "HOLD", "Hold", "hold", "보유", "중립", "Wait", "wait", "매도"):
+            action = "관망"
+        else:
+            # action 필드가 누락된 경우 비고/근거 텍스트 또는 당일 등락률로 합리적 추론
+            pct = (quotes.get(ticker) or {}).get("change_pct")
+            if any(term in reason for term in ("과열", "주의", "관망", "차익", "눌림", "하락")):
+                action = "관망"
+            elif pct is not None and pct >= 4.0:
+                action = "관망"
+            else:
+                action = "매수(분할)"
+
+        p["action"] = action
+        if not p.get("rationale"):
+            p["rationale"] = reason or "-"
+
+        normalized.append(p)
+
+    parsed["picks"] = normalized
+    return parsed
+
+
 def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str | None]:
     """(파싱된 객체, 오류 메시지, 파싱 방식) — 코드펜스·앞뒤 설명·잘린 응답을 모두 견딘다."""
     if text is None:
@@ -244,17 +358,21 @@ def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str 
         obj = json.loads(raw)
         if isinstance(obj, dict):
             return obj, None, "direct"
+        if isinstance(obj, list):
+            return {"picks": obj}, None, "direct"
     except json.JSONDecodeError:
         pass
 
-    # 2) ```json ... ``` 코드펜스 (여러 개면 picks가 들어 있는 첫 블록)
+    # 2) ```json ... ``` 코드펜스 (여러 개면 picks/종목이 들어 있는 첫 블록)
     fence_fallback: dict | None = None
     for block in re.findall(r"```(?:json|JSON|Json)?\s*(.*?)```", raw, re.S):
         body = block.strip()
         try:
             obj = json.loads(body)
+            if isinstance(obj, list):
+                obj = {"picks": obj}
             if isinstance(obj, dict):
-                if "picks" in obj:
+                if _has_picks(obj):
                     return obj, None, "code_fence"
                 if fence_fallback is None:
                     fence_fallback = obj
@@ -266,8 +384,10 @@ def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str 
                 obj = json.loads(candidate)
             except json.JSONDecodeError:
                 continue
+            if isinstance(obj, list):
+                obj = {"picks": obj}
             if isinstance(obj, dict):
-                if "picks" in obj:
+                if _has_picks(obj):
                     return obj, None, "code_fence"
                 if fence_fallback is None:
                     fence_fallback = obj
@@ -281,9 +401,11 @@ def extract_json_object(text: str | None) -> tuple[dict | None, str | None, str 
             obj = json.loads(candidate)
         except json.JSONDecodeError:
             continue
+        if isinstance(obj, list):
+            obj = {"picks": obj}
         if not isinstance(obj, dict):
             continue
-        if "picks" in obj:
+        if _has_picks(obj):
             return obj, None, "embedded"
         if fallback is None:
             fallback = obj
@@ -892,6 +1014,8 @@ def main(argv: list[str] | None = None) -> int:
 
         content = _content_text(call.get("response"))
         parsed, parse_error, parse_strategy = extract_json_object(content)
+        if parsed is not None:
+            parsed = normalize_parsed_picks(parsed, universe, quotes)
         validation = t1.validate_response(parsed, quotes, universe)
         record = build_record(
             now=t1.kst_now(),

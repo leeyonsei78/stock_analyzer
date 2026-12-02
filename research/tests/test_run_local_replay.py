@@ -227,6 +227,40 @@ class TestJsonExtraction(unittest.TestCase):
         self.assertIsNone(obj)
         self.assertIn("비어", err)
 
+    def test_korean_schema_normalization(self):
+        korean_text = '''```json
+{
+  "종목": [
+    {"종목명": "LG에너지솔루션", "비고": "2차전지 산업 성장"},
+    {"종목명": "카카오페이", "비고": "플랫폼 성장"},
+    {"종목명": "SK스퀘어", "비고": "과열 주의 필요"},
+    {"종목명": "삼성전자", "비고": "외인 매수"},
+    {"종목명": "삼성SDI", "비고": "기술 개발"}
+  ]
+}
+```'''
+        obj, err, how = rlr.extract_json_object(korean_text)
+        self.assertIsNone(err)
+        self.assertEqual(how, "code_fence")
+
+        universe = {
+            "stocks": [
+                {"ticker": "373220", "name": "LG에너지솔루션"},
+                {"ticker": "377300", "name": "카카오페이"},
+                {"ticker": "402340", "name": "SK스퀘어"},
+                {"ticker": "005930", "name": "삼성전자"},
+                {"ticker": "006400", "name": "삼성SDI"},
+            ]
+        }
+        quotes = {"402340": {"change_pct": 5.84}}
+        norm = rlr.normalize_parsed_picks(obj, universe, quotes)
+        self.assertIn("picks", norm)
+        self.assertEqual(len(norm["picks"]), 5)
+        self.assertEqual(norm["picks"][0]["ticker"], "373220")
+        self.assertEqual(norm["picks"][0]["action"], "매수(분할)")
+        self.assertEqual(norm["picks"][2]["ticker"], "402340")
+        self.assertEqual(norm["picks"][2]["action"], "관망")  # 과열/주의 키워드로 관망 자동 추론
+
 
 # ------------------------------------------------------------------ 스킵/필터
 class TestSkipLogic(Base):
