@@ -67,6 +67,10 @@ RULES_PATH = RESEARCH_DIR / "prompts" / f"{PROMPT_VERSION}.md"
 DEFAULT_LOG_PATH = RESEARCH_DIR / "data" / "openai_gpt54mini_log.jsonl"
 DEFAULT_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload.json"
 
+ARM_NONEWS = "T1-NoNews-Fixed-API"
+DEFAULT_NONEWS_LOG_PATH = RESEARCH_DIR / "data" / "openai_gpt54mini_nonews_log.jsonl"
+DEFAULT_NONEWS_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload_nonews.json"
+
 NAVER_POLL = "https://polling.finance.naver.com/api/realtime/domestic"
 NAVER_MOBILE = "https://m.stock.naver.com/api"
 HEADERS = {
@@ -359,8 +363,29 @@ USER_PROMPT_TEMPLATE = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버�
 - 시세는 {as_of} 시점 네이버 증권 값입니다.
 """
 
+USER_PROMPT_TEMPLATE_NO_NEWS = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버스 = Track B 고정 {count}종목 (순수 수치 데이터 조건)
 
-def build_prompts(universe: dict, quotes: dict, indices: dict, news: list[dict], now: datetime) -> tuple[str, str]:
+## 지수
+{indices_block}
+
+## 고정 유니버스 시세 (종목코드 오름차순 — 프롬프트 결정성 고정)
+{quotes_block}
+
+## 요청
+위 스냅샷(지수 및 고정 유니버스 시세)만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
+- 오늘 시장에서 실제로 매수 우위로 볼 만한 종목을 우선 고르되, 규칙 스냅샷의 추격매수 필터·오전 과열 방어 규칙을 적용하세요.
+- 시세는 {as_of} 시점 네이버 증권 값입니다.
+"""
+
+
+def build_prompts(
+    universe: dict,
+    quotes: dict,
+    indices: dict,
+    news: list[dict],
+    now: datetime,
+    include_news: bool = True,
+) -> tuple[str, str]:
     rules = RULES_PATH.read_text(encoding="utf-8").strip()
     system = SYSTEM_PROMPT_TEMPLATE.format(prompt_version=PROMPT_VERSION, rules=rules)
 
@@ -392,21 +417,29 @@ def build_prompts(universe: dict, quotes: dict, indices: dict, news: list[dict],
     header = "코드 | 종목명 | 시장 | 섹터 | 현재가 | 당일등락률 | 거래량 | 거래대금 | 플래그"
     quotes_block = header + "\n" + "\n".join(rows)
 
-    news_lines = []
-    for item in news:
-        stamp = (item.get("published_at") or "")[5:16].replace("T", " ")
-        who = f" [{item['about']}]" if item.get("about") else ""
-        news_lines.append(f"- {stamp} {item['source']}{who}: {item['title']}")
-    news_block = "\n".join(news_lines) or "- (수집된 헤드라인 없음)"
+    if include_news:
+        news_lines = []
+        for item in news:
+            stamp = (item.get("published_at") or "")[5:16].replace("T", " ")
+            who = f" [{item['about']}]" if item.get("about") else ""
+            news_lines.append(f"- {stamp} {item['source']}{who}: {item['title']}")
+        news_block = "\n".join(news_lines) or "- (수집된 헤드라인 없음)"
 
-    user = USER_PROMPT_TEMPLATE.format(
-        as_of=as_of,
-        count=len(universe["stocks"]),
-        indices_block=indices_block,
-        quotes_block=quotes_block,
-        news_count=len(news),
-        news_block=news_block,
-    )
+        user = USER_PROMPT_TEMPLATE.format(
+            as_of=as_of,
+            count=len(universe["stocks"]),
+            indices_block=indices_block,
+            quotes_block=quotes_block,
+            news_count=len(news),
+            news_block=news_block,
+        )
+    else:
+        user = USER_PROMPT_TEMPLATE_NO_NEWS.format(
+            as_of=as_of,
+            count=len(universe["stocks"]),
+            indices_block=indices_block,
+            quotes_block=quotes_block,
+        )
     return system, user
 
 
@@ -593,11 +626,12 @@ def load_replay_record(log_path: Path, run_id: str | None = None) -> dict:
     return usable[-1]
 
 
-def base_record(now: datetime, universe: dict, hashes: dict) -> dict:
+def base_record(now: datetime, universe: dict, hashes: dict, arm: str = EXPERIMENT_ARM) -> dict:
+    run_suffix = "-nonews" if arm == ARM_NONEWS else ""
     return {
         "schema": LOG_SCHEMA,
-        "run_id": now.strftime("%Y%m%dT%H%M%S+0900") + "-" + MODEL_ID,
-        "experiment_arm": EXPERIMENT_ARM,
+        "run_id": now.strftime("%Y%m%dT%H%M%S+0900") + "-" + MODEL_ID + run_suffix,
+        "experiment_arm": arm,
         "track": TRACK,
         "model": MODEL_ID,
         "prompt_version": PROMPT_VERSION,
@@ -626,8 +660,17 @@ def main(argv: list[str] | None = None) -> int:
                         help="수집 없이 로그의 마지막 정상 레코드 프롬프트를 그대로 재주입(Deterministic Replay 검증)")
     parser.add_argument("--replay-run-id", default=None,
                         help="--replay 대상 run_id (미지정 시 마지막 정상 레코드)")
+    parser.add_argument("--no-news", action="store_true",
+                        help="뉴스 수집 및 프롬프트 주입 제외(순수 수치 데이터 조건 Arm 1-NoNews 실험용)")
     parser.add_argument("--timeout", type=float, default=120.0, help="OpenAI 호출 타임아웃(초)")
     args = parser.parse_args(argv)
+
+    arm_label = ARM_NONEWS if args.no_news else EXPERIMENT_ARM
+    if args.no_news:
+        if args.log_path == DEFAULT_LOG_PATH:
+            args.log_path = DEFAULT_NONEWS_LOG_PATH
+        if args.preview_path == DEFAULT_PREVIEW_PATH:
+            args.preview_path = DEFAULT_NONEWS_PREVIEW_PATH
 
     now = kst_now()
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
@@ -681,25 +724,29 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         quotes = fixture.get("quotes") or {}
         indices = fixture.get("indices") or {}
-        news = fixture.get("news") or []
+        news = [] if args.no_news else (fixture.get("news") or [])
         failed_codes: list[str] = [c for c in (s["ticker"] for s in universe["stocks"]) if c not in quotes]
         print(f"[info] fixture 사용: quotes={len(quotes)}, indices={len(indices)}, news={len(news)}")
     else:
         print(f"[info] 시세 수집: 고정 유니버스 {len(universe['stocks'])}종목 + 지수")
         quotes, failed_codes = fetch_quotes(universe["stocks"])
         indices = fetch_indices()
-        news = collect_news(universe["stocks"], now)
-        print(f"[info] 수집 완료: 시세 {len(quotes)}/{len(universe['stocks'])}, 지수 {len(indices)}, 뉴스 {len(news)}건")
+        if args.no_news:
+            news = []
+            print(f"[info] --no-news 활성화: 뉴스 수집 건너뜀 (순수 수치 조건, 시세 {len(quotes)}/{len(universe['stocks'])}, 지수 {len(indices)})")
+        else:
+            news = collect_news(universe["stocks"], now)
+            print(f"[info] 수집 완료: 시세 {len(quotes)}/{len(universe['stocks'])}, 지수 {len(indices)}, 뉴스 {len(news)}건")
 
     if not quotes:
         print("[error] 시세를 하나도 수집하지 못했습니다. 네트워크/네이버 API 상태를 확인하세요.", file=sys.stderr)
-        append_log({**base_record(now, universe, hashes), "status": "error", "stage": "collect",
+        append_log({**base_record(now, universe, hashes, arm=arm_label), "status": "error", "stage": "collect",
                     "error": "no quotes collected", "failed_codes": failed_codes}, args.log_path)
         return 1
 
     # 3) 프롬프트 조립 (replay는 로그 프롬프트를 그대로 사용)
     if replay_source is None:
-        system, user = build_prompts(universe, quotes, indices, news, now)
+        system, user = build_prompts(universe, quotes, indices, news, now, include_news=not args.no_news)
     hashes["prompt_sha256"] = sha256_text(system + "\n\n" + user)
     hashes["system_prompt_sha256"] = sha256_text(system)
 
@@ -712,6 +759,7 @@ def main(argv: list[str] | None = None) -> int:
         "indices_collected": sorted(indices.keys()),
         "prompt_chars": len(system) + len(user),
         "rules_source": str(RULES_PATH.relative_to(RESEARCH_DIR.parent)),
+        "no_news": bool(args.no_news),
     }
 
     if args.print_prompt:
@@ -726,7 +774,7 @@ def main(argv: list[str] | None = None) -> int:
     # 4) dry-run: API 호출 없이 preview만 남긴다(연구 로그는 오염시키지 않음)
     if args.dry_run:
         preview = {
-            **base_record(now, universe, hashes),
+            **base_record(now, universe, hashes, arm=arm_label),
             "dry_run": True,
             "endpoint": base_url.rstrip("/") + "/chat/completions",
             "input_summary": input_summary,
@@ -773,7 +821,7 @@ def main(argv: list[str] | None = None) -> int:
     call = call_openai(system, user, api_key, base_url=base_url, timeout=args.timeout)
     effective = call.get("effective_payload") or {}
     record = {
-        **base_record(now, universe, hashes),
+        **base_record(now, universe, hashes, arm=arm_label),
         "dry_run": False,
         "endpoint": base_url.rstrip("/") + "/chat/completions",
         "input_summary": input_summary,

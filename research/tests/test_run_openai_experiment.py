@@ -375,6 +375,35 @@ class TestReplay(Base):
         self.assertNotEqual(second["replay"]["previous_picks"], second["replay"]["replay_picks"])
 
 
+class TestNoNewsOption(Base):
+    def test_dry_run_with_no_news_omits_news_section(self):
+        code, out, err = self.run_main(["--dry-run", "--no-news"])
+        self.assertEqual(code, 0, err)
+        self.assertTrue(self.preview.exists())
+        preview = json.loads(self.preview.read_text(encoding="utf-8"))
+        self.assertEqual(preview["experiment_arm"], roe.ARM_NONEWS)
+        self.assertTrue(preview["run_id"].endswith("-nonews"))
+        self.assertEqual(preview["news"], [])
+        self.assertTrue(preview["input_summary"]["no_news"])
+        self.assertNotIn("당일 증시 뉴스 헤드라인", preview["user_prompt"])
+        self.assertIn("순수 수치 데이터 조건", preview["user_prompt"])
+
+    def test_live_with_no_news_logs_arm_nonews(self):
+        os.environ["OPENAI_API_KEY"] = "sk-test-not-real"
+        with MockOpenAI([(200, completion(valid_payload()))]) as mock:
+            os.environ["OPENAI_BASE_URL"] = f"http://127.0.0.1:{mock.port}/v1"
+            code, out, err = self.run_main(["--no-news"])
+        self.assertEqual(code, 0, err)
+        sent = mock.requests[0]
+        self.assertNotIn("당일 증시 뉴스 헤드라인", sent["body"]["messages"][1]["content"])
+        self.assertIn("순수 수치 데이터 조건", sent["body"]["messages"][1]["content"])
+        rec = self.read_log()[0]
+        self.assertEqual(rec["experiment_arm"], roe.ARM_NONEWS)
+        self.assertTrue(rec["run_id"].endswith("-nonews"))
+        self.assertEqual(rec["news"], [])
+        self.assertTrue(rec["input_summary"]["no_news"])
+
+
 class TestLogShape(unittest.TestCase):
     def test_log_is_jsonl_appendable(self):
         with tempfile.TemporaryDirectory() as tmp:
