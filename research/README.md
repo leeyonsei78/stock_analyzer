@@ -50,7 +50,11 @@ python research/run_openai_experiment.py --dry-run --print-prompt
 python research/run_openai_experiment.py --replay
 python research/run_openai_experiment.py --replay-run-id 20261201T090005+0900-gpt-5.4-mini
 
-# 5) 테스트
+# 5) 순수 수치 조건 실행 (--no-news: 뉴스 수집·프롬프트 주입 제외 → data/openai_gpt54mini_nonews_log.jsonl 기록)
+python research/run_openai_experiment.py --no-news --dry-run
+python research/run_openai_experiment.py --no-news
+
+# 6) 테스트
 python -m unittest discover -s research/tests -v
 ```
 
