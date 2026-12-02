@@ -104,3 +104,47 @@
 - Arm 1-L: `research/data/local_llm_log.jsonl` (성공·형식 실패 모두 `status` 필드로 기록).
 - Arm 2 / Arm 0 공통: `data/research_log.jsonl` + `stock-monitor` GitHub Actions run URL.
 - Daily snapshots are committed to `leeyonsei78/stock_analyzer` (`main`) at market close (`16:00 KST` / `06:00 KST`), establishing an immutable public Git timestamp trail against look-ahead bias or post-hoc p-hacking.
+
+## 5. Controlled Baseline vs. Treatment Variables (통제 조건과 실험 변인의 명문화)
+
+학술 논문(SCIE/Scopus)으로서의 가치와 내적 타당성(Internal Validity)을 확보하기 위해, **동일하게 묶이는 통제 조건**과 **각 Arm 간 명확한 차이점(독립 변인)**을 엄격하게 구분한다.
+
+### 5.1 동일 통제 조건 (Controlled Baseline Variables)
+모든 Arm은 다음 5가지 기준을 완전히 동일하게 공유하여 "사과와 오렌지" 비교 논란을 사전에 차단한다:
+1. **평가 유니버스 (Universe)**: `universe_50.json`에 사전 등록된 고정 50종목 (Track B). 시가총액·거래대금 상위 및 대표 섹터 고정군으로 동일 모집단 적용.
+2. **선택 규격 (Selection Schema)**: 매 정시마다 정확히 5종목(매수(분할) 또는 관망) 선정.
+3. **투자 원칙 규칙 (Investment Policy / Prompt)**: `v2-alpha-filter` 기준 동일 적용 (당일 +4% 이상 급등 종목 추격매수 금지, 분할매수 분산, 하락장 방어용 관망 허용).
+4. **실행 시각 (Execution Timestamp)**: 평일 정시(`09:00–15:00 KST`) 동시 실행. 시장 데이터 수집 및 픽 확정이 사후가 아닌 해당 시각 이전에 이루어져 Look-ahead bias 차단.
+5. **성과 검증 기준 (Evaluation Standard)**: 동일 기준가, 동일 사후 검증 시점(1시간 후, 1거래일 종가, 3거래일 종가), 동일 거래비용(왕복 0.20%), 동일 벤치마크(KOSPI/KOSDAQ 동시간 등락률).
+
+### 5.2 실험 변인 및 차이점 (Independent Treatment Variables)
+각 Arm이 창출하는 알파의 원인을 분리 규명하기 위해 다음 두 축으로 차이점을 명시한다:
+
+| 구분 | Arm 0 (Quant Baseline) | Arm 1 (Fixed LLM API) | Arm 2 (Autonomous Agent) |
+| --- | --- | --- | --- |
+| **모델 / 주체** | 결정론적 룰 알고리즘 (`stock-monitor`) | `gpt-5.4-mini` (단일 모델 동결) | 상용 자율 에이전트 (폴리) |
+| **추론 구조** | 점수 산식 기반 정적 필터링 | 단일 API 호출 1회 (Single-pass, no tools, temp=0.0) | 다단계 자율 탐색·교차 검증 루프 (Agentic loop) |
+| **입력 정보 모달리티** | 정형 수치 (수급 30% + 지표 70%) | 정형 수치 스냅샷 + 정적 RSS 헤드라인 | 정형 수치 + **장중 실시간 웹 검색 (동적 뉴스·외신·공시·수급 맥락)** |
+| **탐색 유니버스** | 고정 50종목 / 동적 스캔 | **고정 50종목 (Track B 전용)** | **고정 50종목 (Track B) + 전체 시장 (Track A)** |
+
+---
+
+## 6. Reviewer Defense & Modular Ablation Strategy (심사위원 지적 대응 및 모듈화 설계)
+
+실시간 뉴스 및 웹 검색 맥락의 도입은 논문의 핵심 차별점이지만, 엄격한 심사위원(Reviewer)이 "외부 웹 검색의 비결정론적 가변성(Uncontrolled external web variance)"이나 "정량 퀀트 대비 입력 데이터 불균형"을 지적할 가능성이 있다. 이를 위해 **모듈형 2단계 논문 구조(Modular Two-Tier Structure)**로 설계한다.
+
+```
+[ Tier 1: Core Controlled Experiment (본문 메인) ]
+  - 비교 대상: Arm 0 (Quant Baseline) vs Arm 1 (Fixed LLM API, gpt-5.4-mini)
+  - 조건: 완전 통제된 동일 정형 데이터 + 정적 스냅샷 헤드라인 + 동결 파라미터 (100% 재현 가능)
+  - 방어력: 입력 대칭성과 결정론적 파라미터가 보장되므로 공정성·재현성 시비가 원천 차단됨.
+
+[ Tier 2: Modular Ablation Study (독립 분석 절 또는 케이스 스터디) ]
+  - 제목 예시: "Ablation Analysis: The Marginal Alpha of Real-Time News via Autonomous Agentic Search"
+  - 분석 내용: 정량 수치만 본 Arm 1 대비, 실시간 뉴스와 시황 맥락을 동적으로 반영한 Arm 2의 성과 차이 비교.
+    (예: 젠슨 황 청문회 칩 유출 뉴스, CATL 급락 등 장중 돌발 뉴스 발생 시 리스크 방어 및 섹터 순환매 탐지 능력)
+  - 전략적 이점:
+    1) 심사위원이 수용할 경우: "단순 고정 LLM을 넘어 실시간 정성 뉴스를 해석하는 에이전트 시스템의 초과수익 및 리스크 헤지 기여도"를 입증하는 논문의 가장 강력한 셀링 포인트가 됨.
+    2) 심사위원이 공정성/재현성 문제를 제기할 경우: 메인 결과(Tier 1)의 결론은 100% 유지한 채, Tier 2 섹션만 별도 토론(Discussion)이나 부록(Appendix)으로 넘기거나 깔끔하게 제외할 수 있어 논문 본체 심사에 전혀 악영향을 주지 않음.
+```
+
