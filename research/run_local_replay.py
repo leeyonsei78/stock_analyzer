@@ -78,6 +78,8 @@ CONTEXT_SAFETY_RATIO = 1.05             # 프롬프트 추정 토큰 × 1.05 보
 
 DEFAULT_SOURCE_LOG = RESEARCH_DIR / "data" / "openai_gpt54mini_log.jsonl"
 DEFAULT_LOCAL_LOG = RESEARCH_DIR / "data" / "local_llm_log.jsonl"
+DEFAULT_NONEWS_SOURCE_LOG = RESEARCH_DIR / "data" / "openai_gpt54mini_nonews_log.jsonl"
+DEFAULT_NONEWS_LOCAL_LOG = RESEARCH_DIR / "data" / "local_llm_nonews_log.jsonl"
 
 # 400 응답에서 "이 파라미터는 지원 안 함"을 알려주는 문구들(OpenAI·Ollama·vLLM·LM Studio 공통 대응)
 _PARAM_PATTERNS = (
@@ -859,8 +861,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--retries", type=int, default=DEFAULT_RETRIES, help="연결 실패·5xx 재시도 횟수")
     parser.add_argument("--json-mode", action="store_true",
                         help="response_format={'type':'json_object'} 전송(서버가 지원할 때)")
-    parser.add_argument("--source-log", type=Path, default=DEFAULT_SOURCE_LOG, help="Arm 1 스냅샷 로그")
-    parser.add_argument("--log-path", type=Path, default=DEFAULT_LOCAL_LOG, help="로컬 LLM 결과 로그")
+    parser.add_argument("--source-log", type=Path, default=None, help="Arm 1 스냅샷 로그")
+    parser.add_argument("--log-path", type=Path, default=None, help="로컬 LLM 결과 로그")
+    parser.add_argument("--no-news", action="store_true",
+                        help="뉴스 제외 Arm 1 로그(openai_gpt54mini_nonews_log.jsonl)만 재주입")
     parser.add_argument("--date", default=None, metavar="YYYY-MM-DD",
                         help="해당 날짜(KST) 스냅샷만 실행")
     parser.add_argument("--only-run-id", default=None, help="특정 source run_id 스냅샷만 실행")
@@ -875,6 +879,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT, help="git 푸시에 사용할 저장소 루트")
 
     args = parser.parse_args(argv)
+
+    explicit_paths = (args.source_log is not None) or (args.log_path is not None)
+    if args.no_news:
+        if args.source_log is None:
+            args.source_log = DEFAULT_NONEWS_SOURCE_LOG
+        if args.log_path is None:
+            args.log_path = DEFAULT_NONEWS_LOCAL_LOG
+    else:
+        if args.source_log is None:
+            args.source_log = DEFAULT_SOURCE_LOG
+        if args.log_path is None:
+            args.log_path = DEFAULT_LOCAL_LOG
 
     if args.date:
         try:
@@ -1078,6 +1094,43 @@ def main(argv: list[str] | None = None) -> int:
         else:
             _push_help(args.log_path, args.repo_root, message)
             exit_code = 3
+
+    # 기본 경로로 실행했고 --no-news 로그가 존재하면 뉴스 제외 버전도 연속 재주입
+    if (
+        not args.no_news
+        and not explicit_paths
+        and args.limit is None
+        and not args.only_run_id
+        and DEFAULT_NONEWS_SOURCE_LOG.exists()
+    ):
+        sub_argv = [
+            "--no-news",
+            "--base-url", args.base_url,
+            "--api-key", args.api_key,
+            "--model", args.model,
+            "--temperature", str(args.temperature),
+            "--seed", str(args.seed),
+            "--max-tokens", str(args.max_tokens),
+            "--timeout", str(args.timeout),
+            "--retries", str(args.retries),
+            "--repo-root", str(args.repo_root),
+        ]
+        if args.json_mode:
+            sub_argv.append("--json-mode")
+        if args.date:
+            sub_argv.extend(["--date", args.date])
+        if args.force:
+            sub_argv.append("--force")
+        if args.dry_run:
+            sub_argv.append("--dry-run")
+        if args.no_preflight:
+            sub_argv.append("--no-preflight")
+        if args.git_push:
+            sub_argv.append("--git-push")
+        print("\n[info] 뉴스 제외(--no-news) 스냅샷도 연속 실행합니다...")
+        sub_code = main(sub_argv)
+        if sub_code != 0 and exit_code == 0:
+            exit_code = sub_code
     return exit_code
 
 
