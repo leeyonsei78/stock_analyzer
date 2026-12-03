@@ -63,8 +63,10 @@ jobs:
         run: |
           if [ "${DRY_RUN}" = "true" ]; then
             python research/run_openai_experiment.py --dry-run
+            python research/run_openai_experiment.py --no-news --dry-run
           else
             python research/run_openai_experiment.py
+            python research/run_openai_experiment.py --no-news
           fi
 
       # 실패(error 레코드)도 연구 시계열의 일부이므로 항상 커밋을 시도한다.
@@ -72,13 +74,15 @@ jobs:
         if: always()
         run: |
           LOG=research/data/openai_gpt54mini_log.jsonl
-          if [ ! -f "$LOG" ]; then
+          LOG_NONEWS=research/data/openai_gpt54mini_nonews_log.jsonl
+          if [ ! -f "$LOG" ] && [ ! -f "$LOG_NONEWS" ]; then
             echo "로그 파일이 없습니다(API 키 미설정 또는 dry-run). 커밋 생략."
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$LOG"
+          [ -f "$LOG" ] && git add "$LOG"
+          [ -f "$LOG_NONEWS" ] && git add "$LOG_NONEWS"
           if git diff --cached --quiet; then
             echo "변경 없음."
             exit 0
@@ -94,6 +98,7 @@ jobs:
           name: openai-experiment-${{ github.run_id }}
           path: |
             research/data/openai_gpt54mini_log.jsonl
+            research/data/openai_gpt54mini_nonews_log.jsonl
             research/data/dry_run/last_payload.json
           if-no-files-found: ignore
           retention-days: 14
