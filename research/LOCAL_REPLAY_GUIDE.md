@@ -120,6 +120,31 @@ python research/run_local_replay.py --model exaone3.5:7.8b --git-push
 - 도중에 `Ctrl+C`로 멈춰도 **이미 기록된 건은 그대로 남습니다.** 다음 실행에서 나머지만 이어서 돕니다.
 - 밤에 켜 두고 자기 전에 한 번 돌리는 방식이 편합니다.
 
+### 자동 실행 — 한 번에 두 팔 돌리기 (Windows)
+
+저장소 루트의 `run_local_all.bat` 이 세 단계를 연달아 돌립니다.
+
+| 단계 | 하는 일 |
+| --- | --- |
+| 1/3 | `git pull --rebase` — 최신 Arm 1 스냅샷 받기 |
+| 2/3 | `run_local_replay.py --model qwen2.5:14b --json-mode` — **뉴스 포함** |
+| 3/3 | `run_local_replay.py --model qwen2.5:14b --json-mode --no-news` — **뉴스 제외** |
+
+두 번의 실행 모두 `--git-push` 로 끝나 로그를 자동 커밋·푸시합니다. 종료 코드는 `0`(둘 다 정상),
+`3`(로그는 저장됐지만 푸시 실패), `1`(실행 실패), `2`(설정/사용 오류)입니다.
+
+- 사람이 직접 돌릴 때: `run_local_all.bat` 더블클릭 (끝나고 창이 멈춰 결과를 볼 수 있음)
+- 작업 스케줄러가 돌릴 때: `run_local_all.bat --nopause`
+
+매일 18:00 자동 등록(작업 이름 `StockAnalyzer_LocalLLM`):
+```powershell
+git pull
+research\setup_auto_task.bat
+```
+`research/setup_auto_task.ps1` 이 `cmd.exe /c "…\run_local_all.bat" --nopause` 를 실행하는 작업을
+등록합니다. 18시를 놓쳤으면 PC 를 켜자마자 한 번 실행하고, 제한 시간은 두 팔을 합쳐 4시간입니다.
+이미 같은 이름의 작업이 있으면 새 설정으로 덮어씁니다(`-Force`).
+
 ---
 
 ## 3. 자주 나는 문제
