@@ -539,6 +539,38 @@ class TestReplayRecord(Base):
         self.assertEqual(second["response_format"]["type"], "json_schema", "다른 파라미터 거부로 스키마를 잃으면 안 된다")
         self.assertEqual(self.read_log()[0]["response_format_mode"], "json_schema")
 
+    def test_auto_chained_nonews_run_receives_json_schema(self):
+        """뉴스 포함 실행이 뉴스 제외를 자동 연속 실행할 때도 --json-schema 가 전달돼야 한다."""
+        news_path = self.dir / "news.jsonl"
+        nonews_path = self.dir / "nonews.jsonl"
+        news_path.write_text(json.dumps(source_record("N1", "2026-12-03T10:00:00+09:00"), ensure_ascii=False) + "\n",
+                             encoding="utf-8")
+        nonews_path.write_text(json.dumps(source_record("X1", "2026-12-03T10:00:00+09:00"), ensure_ascii=False) + "\n",
+                               encoding="utf-8")
+        saved = (rlr.DEFAULT_SOURCE_LOG, rlr.DEFAULT_LOCAL_LOG,
+                 rlr.DEFAULT_NONEWS_SOURCE_LOG, rlr.DEFAULT_NONEWS_LOCAL_LOG)
+        try:
+            rlr.DEFAULT_SOURCE_LOG = news_path
+            rlr.DEFAULT_LOCAL_LOG = self.dir / "local.jsonl"
+            rlr.DEFAULT_NONEWS_SOURCE_LOG = nonews_path
+            rlr.DEFAULT_NONEWS_LOCAL_LOG = self.dir / "local_nonews.jsonl"
+            with MockLocal([(200, completion(picks_content()))]) as mock:
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = rlr.main(["--base-url", mock.base_url, "--json-schema"])
+                chats = mock.chat_requests
+            nonews_log = [json.loads(x) for x in (self.dir / "local_nonews.jsonl").read_text(encoding="utf-8").splitlines()
+                          if x.strip()]
+        finally:
+            (rlr.DEFAULT_SOURCE_LOG, rlr.DEFAULT_LOCAL_LOG,
+             rlr.DEFAULT_NONEWS_SOURCE_LOG, rlr.DEFAULT_NONEWS_LOCAL_LOG) = saved
+        self.assertEqual(code, 0, err.getvalue() + out.getvalue())
+        self.assertEqual(len(chats), 2, "뉴스 포함 1건 + 자동 연속 뉴스 제외 1건")
+        for chat in chats:
+            self.assertEqual(chat["body"]["response_format"]["type"], "json_schema")
+        self.assertEqual(len(nonews_log), 1)
+        self.assertEqual(nonews_log[0]["response_format_mode"], "json_schema")
+
     def test_json_schema_and_json_mode_are_mutually_exclusive(self):
         self.write_source([source_record()])
         with self.assertRaises(SystemExit) as ctx:
