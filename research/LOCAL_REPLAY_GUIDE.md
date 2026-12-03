@@ -89,14 +89,15 @@ python research/run_local_replay.py --limit 1
 
 저장소 폴더에서:
 ```powershell
-python research/run_local_replay.py --git-push
+python research/run_local_replay.py --json-schema --git-push
 ```
 
 이 한 줄이 하는 일
 1. `openai_gpt54mini_log.jsonl`에서 아직 로컬로 돌리지 않은 스냅샷만 골라 순서대로 재주입
 2. `(source_run_id, model)` 조합으로 이미 기록된 건은 자동으로 건너뜀 (몇 번을 실행해도 중복 없음)
-3. 결과를 `research/data/local_llm_log.jsonl`에 한 줄씩 누적
-4. 끝나면 그 로그만 자동 커밋·푸시 (`data(local-llm): ...`)
+3. 출력은 `[출력 스키마]` 그대로(`market_view` + `picks` 5개) 강제 — 프롬프트는 그대로
+4. 결과를 `research/data/local_llm_log.jsonl`에 한 줄씩 누적
+5. 끝나면 그 로그만 자동 커밋·푸시 (`data(local-llm): ...`)
 
 **그날 것만** 돌리고 싶으면:
 ```powershell
@@ -127,8 +128,17 @@ python research/run_local_replay.py --model exaone3.5:7.8b --git-push
 | 단계 | 하는 일 |
 | --- | --- |
 | 1/3 | `git pull --rebase` — 최신 Arm 1 스냅샷 받기 |
-| 2/3 | `run_local_replay.py --model qwen2.5:14b --json-mode` — **뉴스 포함** |
-| 3/3 | `run_local_replay.py --model qwen2.5:14b --json-mode --no-news` — **뉴스 제외** |
+| 2/3 | `run_local_replay.py --model qwen2.5:14b --json-schema` — **뉴스 포함** |
+| 3/3 | `run_local_replay.py --model qwen2.5:14b --json-schema --no-news` — **뉴스 제외** |
+
+`--json-schema` 는 프롬프트(system/user)를 한 글자도 바꾸지 않고, 모델이 뱉는 **JSON의 뼈대만**
+서버 단에서 강제합니다(Ollama 0.5+ 의 `response_format={"type":"json_schema"}`).
+스키마는 프롬프트의 `[출력 스키마]` 와 1:1입니다 — `market_view`(문자열) + `picks` 정확히 5개,
+`rank`(1~5 정수)·`ticker`·`name`·`action`(`매수(분할)`/`관망` enum)·`confidence`(0~1)·`rationale`·`risk`.
+이전의 `--json-mode`(`json_object`)는 "아무 JSON"만 허용해서, `qwen2.5:14b` 가 `picks` 대신
+`selected_stocks`·`종목들` 같은 키를 만들며 형식 실패(`invalid`)를 냈습니다(2026-12-03 전량 실패의 원인).
+서버가 `json_schema` 를 거부하면 스크립트가 `json_object` 로 한 번 낮춰 재시도하고, 그 사실을
+로그의 `response_format_mode: "json_schema->json_object"` 와 `parameter_adjustments` 에 남깁니다.
 
 두 번의 실행 모두 `--git-push` 로 끝나 로그를 자동 커밋·푸시합니다. 종료 코드는 `0`(둘 다 정상),
 `3`(로그는 저장됐지만 푸시 실패), `1`(실행 실패), `2`(설정/사용 오류)입니다.
@@ -178,6 +188,7 @@ python -c "import json;[print(r['timestamp_kst'], r['model'], r['status'], r['so
 | `prompt_sha256`, `prompt_sha256_recomputed` | 원본 프롬프트 해시와 재계산 해시(같아야 공정 비교 성립) |
 | `latency_ms`, `tokens_per_sec`, `usage` | 응답 시간·속도·토큰 사용량 |
 | `parse_strategy`, `parse_error` | JSON을 어떻게 뽑았는지(`code_fence`/`embedded`/`repaired_truncated`)와 실패 사유 |
+| `response_format_mode` | 출력 뼈대 모드: `json_schema`(스키마 강제) / `json_object` / `none` / `json_schema->json_object`(서버가 스키마 거부해 자동 폴백) |
 | `parsed`, `response_content` | 파싱 결과와 모델이 뱉은 원문 전체 |
 | `validation.rule_violations`, `rule_violations` | 5종목·유니버스·action 규칙 위반(예: +4% 과열 종목 매수) |
 | `status` | `ok` / `invalid`(형식·규칙 검증 실패) / `parse_error`(JSON 없음) |
@@ -185,6 +196,13 @@ python -c "import json;[print(r['timestamp_kst'], r['model'], r['status'], r['so
 
 **규칙**: `local_llm_log.jsonl`은 append-only 입니다. 직접 편집하지 말고, 잘못된 건은 `--force`로
 다시 실행해 새 줄을 남기세요(분석 시 `timestamp_kst` 최신 것을 쓰거나 `--force` 기록을 명시적으로 구분).
+
+예외(기록해 둔 1건): 2026-12-03 저녁에 `--json-schema` 로 바꾸기 전에 돌린 `2026-12-03` 실패 기록
+(뉴스 포함 3건: `13:01`·`14:00`·`16:01`, 뉴스 제외 7건 전부)은 `(source_run_id, model)` 기준으로 이미
+"처리됨"으로 잡혀 재실행이 막히므로, 그 날짜의 실패 줄만 지워 같은 날 다시 돌게 했습니다.
+지운 줄은 `--json-schema` 이전(`json_object`)의 형식 실패 증거로 git 히스토리에 그대로 남아 있습니다
+(`git show 080ef38:research/data/local_llm_nonews_log.jsonl`, `git log -p research/data/local_llm_log.jsonl`).
+2026-12-01·2026-12-02 기록은 손대지 않았습니다.
 
 ---
 
@@ -203,7 +221,8 @@ python -c "import json;[print(r['timestamp_kst'], r['model'], r['status'], r['so
 | `--list-models` | 서버에 설치된 모델 확인 |
 | `--git-push` | 끝나면 로그 자동 커밋·푸시 |
 | `--max-tokens`, `--timeout`, `--retries` | 출력 상한(기본 2000), 호출 타임아웃(기본 600초), 재시도(기본 2) |
-| `--json-mode` | `response_format={"type":"json_object"}` 전송(서버가 지원할 때만) |
+| `--json-schema` | `response_format={"type":"json_schema"}` 로 출력 뼈대(`market_view`+`picks` 5개) 강제 — **권장** |
+| `--json-mode` | `response_format={"type":"json_object"}` 전송(서버가 지원할 때. 키 구조는 보장하지 않음) |
 | `--no-preflight` | 모델·컨텍스트 사전 점검 생략(권장하지 않음) |
 
 파라미터는 **temperature 0.0 / seed 42 / max_tokens 2000** 으로 고정되어 있고, 바꾸면 로그에

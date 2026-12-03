@@ -25,6 +25,9 @@
   # 2) 오늘 저녁 실행 — 미실행 스냅샷 전부, 끝나면 자동 커밋·푸시
   python research/run_local_replay.py --date 2026-12-01 --git-push
 
+  # 2-1) 출력 뼈대(JSON Schema: market_view + picks 5개)를 서버에서 강제 (권장)
+  python research/run_local_replay.py --json-schema --git-push
+
   # 3) 모델 지정(권장: 처음 한 번은 명시)
   python research/run_local_replay.py --model qwen2.5:14b --limit 1
 
@@ -93,6 +96,42 @@ _PARAM_PATTERNS = (
 
 # 여러 서버가 토큰 상한을 다르게 부르므로, 거부되면 이름만 바꿔 보존한다.
 _TOKEN_LIMIT_KEYS = ("max_tokens", "max_completion_tokens")
+
+# 서버가 스키마 강제를 거부할 때 오류 문구에 찍히는 파라미터 이름들
+_RESPONSE_FORMAT_PARAM_NAMES = ("response_format", "json_schema", "schema", "format")
+
+# ---------------------------------------------------------------- 출력 뼈대(JSON Schema)
+# 프롬프트의 `[출력 스키마]`와 1:1로 맞춘 스키마.
+# 프롬프트 본문은 바이트 단위로 그대로 두고, 모델이 뱉는 JSON의 **뼈대만** 서버에서 강제한다.
+# (json_object 모드로는 "아무 JSON"이 허용돼 qwen2.5:14b가 selected_stocks/종목들 같은 키를 만들었다.)
+PICKS_SCHEMA_NAME = "stock_picks"
+PICKS_JSON_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "market_view": {"type": "string"},
+        "picks": {
+            "type": "array",
+            "minItems": t1.TOP_N,
+            "maxItems": t1.TOP_N,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "rank": {"type": "integer", "minimum": 1, "maximum": t1.TOP_N},
+                    "ticker": {"type": "string"},
+                    "name": {"type": "string"},
+                    "action": {"type": "string", "enum": list(t1.VALID_ACTIONS)},
+                    "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+                    "rationale": {"type": "string"},
+                    "risk": {"type": "string"},
+                },
+                "required": ["rank", "ticker", "name", "action", "confidence", "rationale", "risk"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["market_view", "picks"],
+    "additionalProperties": False,
+}
 
 
 # ---------------------------------------------------------------- 파일 입출력
@@ -453,6 +492,26 @@ def _strip_param(payload: dict, name: str) -> dict | None:
     return out if out != payload else None
 
 
+def build_response_format(*, json_mode: bool = False, json_schema: bool = False) -> dict | None:
+    """CLI 플래그에 대응하는 response_format 값(둘 다 없으면 None)."""
+    if json_schema:
+        return {
+            "type": "json_schema",
+            "json_schema": {"name": PICKS_SCHEMA_NAME, "strict": True, "schema": PICKS_JSON_SCHEMA},
+        }
+    if json_mode:
+        return {"type": "json_object"}
+    return None
+
+
+def response_format_mode(response_format: dict | None) -> str:
+    """로그에 남길 짧은 모드 이름: json_schema / json_object / none."""
+    if not response_format:
+        return "none"
+    kind = str(response_format.get("type") or "").strip().lower()
+    return kind or "unknown"
+
+
 def probe_models(base_url: str, api_key: str, timeout: float = 10.0) -> tuple[bool, list[str], str | None]:
     """GET {base}/models — 서버가 살아 있는지, 어떤 모델이 있는지."""
     url = base_url.rstrip("/") + "/models"
@@ -535,11 +594,16 @@ def call_local(
     timeout: float,
     max_retries: int,
     json_mode: bool = False,
+    json_schema: bool = False,
 ) -> dict:
     """OpenAI 호환 Chat Completions 1회 호출(+파라미터 보정·재시도).
 
     반환: {ok, status_code, response, effective_payload, adjustments, attempts,
-           latency_ms, connection_error, error}
+           latency_ms, connection_error, error, response_format_requested,
+           response_format_effective, response_format_fallback}
+
+    json_schema=True 면 response_format={"type":"json_schema",...} 를 보내고, 서버가 400/422 로
+    거부하면 json_object 로 한 번 낮춰 재시도한다(폴백 사실은 adjustments 와 반환값에 남긴다).
     """
     url = base_url.rstrip("/") + "/chat/completions"
     payload: dict = {
@@ -553,12 +617,14 @@ def call_local(
         "max_tokens": max_tokens,
         "stream": False,
     }
-    if json_mode:
-        payload["response_format"] = {"type": "json_object"}
+    requested_format = build_response_format(json_mode=json_mode, json_schema=json_schema)
+    if requested_format:
+        payload["response_format"] = requested_format
 
     adjustments: list[dict] = []
     attempts: list[dict] = []
     retries = max_retries
+    schema_fallback = False
     started = time.perf_counter()
 
     for _ in range(12):  # 파라미터 제거 + 재시도 총량 상한
@@ -584,6 +650,9 @@ def call_local(
                 "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                 "connection_error": True,
                 "error": f"{type(exc).__name__}: {exc}",
+                "response_format_requested": requested_format,
+                "response_format_effective": payload.get("response_format"),
+                "response_format_fallback": schema_fallback,
             }
         latency = round((time.perf_counter() - t0) * 1000, 1)
         attempts.append({"status": code, "latency_ms": latency, "params": sorted(payload.keys())})
@@ -599,10 +668,27 @@ def call_local(
                 "latency_ms": round((time.perf_counter() - started) * 1000, 1),
                 "connection_error": False,
                 "error": None,
+                "response_format_requested": requested_format,
+                "response_format_effective": payload.get("response_format"),
+                "response_format_fallback": schema_fallback,
             }
 
         if code in (400, 422):
             name = _param_name(code, body)
+            is_schema = response_format_mode(payload.get("response_format")) == "json_schema"
+            # 서버가 스키마 강제 자체를 모를 때: 파라미터를 지우지 말고 json_object 로 낮춰 재시도
+            if is_schema and (name is None or name in _RESPONSE_FORMAT_PARAM_NAMES):
+                reason = json.dumps(body, ensure_ascii=False)[:300]
+                adjustments.append({
+                    "removed": "response_format:json_schema",
+                    "replaced_with": {"type": "json_object"},
+                    "reason": reason,
+                })
+                print("  [warn] 서버가 response_format=json_schema 를 거부 → json_object 로 낮춰 재시도",
+                      file=sys.stderr)
+                payload = {**payload, "response_format": {"type": "json_object"}}
+                schema_fallback = True
+                continue
             stripped = _strip_param(payload, name) if name else None
             if stripped is not None:
                 adjustments.append({"removed": name, "reason": json.dumps(body, ensure_ascii=False)[:200]})
@@ -629,6 +715,9 @@ def call_local(
             "latency_ms": round((time.perf_counter() - started) * 1000, 1),
             "connection_error": False,
             "error": f"HTTP {code}: {str(message)[:500]}",
+            "response_format_requested": requested_format,
+            "response_format_effective": payload.get("response_format"),
+            "response_format_fallback": schema_fallback,
         }
 
     return {
@@ -641,6 +730,9 @@ def call_local(
         "latency_ms": round((time.perf_counter() - started) * 1000, 1),
         "connection_error": False,
         "error": "파라미터 보정/재시도 한도를 모두 소진했습니다",
+        "response_format_requested": requested_format,
+        "response_format_effective": payload.get("response_format"),
+        "response_format_fallback": schema_fallback,
     }
 
 
@@ -685,7 +777,7 @@ def build_record(
     temperature: float,
     seed: int,
     max_tokens: int,
-    json_mode: bool,
+    response_format: dict | None,
 ) -> dict:
     ok, errors, violations = validation
     quotes = source.get("quotes") or {}
@@ -717,6 +809,9 @@ def build_record(
         if isinstance(p, dict)
     ]
 
+    requested_mode = response_format_mode(response_format)
+    effective_mode = response_format_mode((call.get("effective_payload") or {}).get("response_format"))
+
     record = {
         "schema": SCHEMA,
         "experiment_arm": EXPERIMENT_ARM,
@@ -736,11 +831,18 @@ def build_record(
             "temperature": temperature,
             "seed": seed,
             "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"} if json_mode else None,
+            "response_format": response_format,
             "stream": False,
         },
         "parameters_effective": {k: v for k, v in (call.get("effective_payload") or {}).items() if k != "messages"},
         "parameter_adjustments": call.get("adjustments") or [],
+        # 출력 뼈대 모드: json_schema / json_object / none, 서버가 스키마를 거부하면 "json_schema->json_object"
+        "response_format_mode": (
+            requested_mode
+            if requested_mode == effective_mode
+            else f"{requested_mode}->{effective_mode}"
+        ),
+        "response_format_fallback": bool(call.get("response_format_fallback")),
         "parameters_modified_from_track_default": bool(
             temperature != DEFAULT_TEMPERATURE or seed != DEFAULT_SEED or max_tokens != DEFAULT_MAX_TOKENS
         ),
@@ -859,8 +961,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
                         help=f"1회 호출 타임아웃 초 (기본 {DEFAULT_TIMEOUT:.0f})")
     parser.add_argument("--retries", type=int, default=DEFAULT_RETRIES, help="연결 실패·5xx 재시도 횟수")
-    parser.add_argument("--json-mode", action="store_true",
-                        help="response_format={'type':'json_object'} 전송(서버가 지원할 때)")
+    format_group = parser.add_mutually_exclusive_group()
+    format_group.add_argument("--json-mode", action="store_true",
+                              help="response_format={'type':'json_object'} 전송(서버가 지원할 때)")
+    format_group.add_argument("--json-schema", action="store_true",
+                              help="response_format={'type':'json_schema'} 로 출력 뼈대(market_view+picks 5개) 강제. "
+                                   "프롬프트는 그대로 두고 JSON 키·구조만 고정하며, 서버가 거부하면 json_object 로 자동 폴백"
+                                   "(폴백 사실은 로그의 response_format_mode/parameter_adjustments 에 남김)")
     parser.add_argument("--source-log", type=Path, default=None, help="Arm 1 스냅샷 로그")
     parser.add_argument("--log-path", type=Path, default=None, help="로컬 LLM 결과 로그")
     parser.add_argument("--no-news", action="store_true",
@@ -939,7 +1046,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit is not None and args.limit >= 0:
         pending = pending[: args.limit]
 
-    print(f"[info] model={args.model}  endpoint={args.base_url.rstrip('/')}/chat/completions")
+    print(f"[info] model={args.model}  endpoint={args.base_url.rstrip('/')}/chat/completions"
+          f"  format={response_format_mode(build_response_format(json_mode=args.json_mode, json_schema=args.json_schema))}")
     print(f"[info] 스냅샷 {len(snapshots)}건 / 이미 기록됨 {skipped}건 / 이번 실행 {len(pending)}건"
           + (" (--force)" if args.force else ""))
     for i, snap in enumerate(pending, 1):
@@ -1018,6 +1126,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.timeout,
             max_retries=args.retries,
             json_mode=args.json_mode,
+            json_schema=args.json_schema,
         )
 
         if not call.get("ok"):
@@ -1048,7 +1157,7 @@ def main(argv: list[str] | None = None) -> int:
             temperature=args.temperature,
             seed=args.seed,
             max_tokens=args.max_tokens,
-            json_mode=args.json_mode,
+            response_format=build_response_format(json_mode=args.json_mode, json_schema=args.json_schema),
         )
         t1.append_log(record, args.log_path)
         written += 1
@@ -1117,6 +1226,8 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if args.json_mode:
             sub_argv.append("--json-mode")
+        if args.json_schema:
+            sub_argv.append("--json-schema")
         if args.date:
             sub_argv.extend(["--date", args.date])
         if args.force:

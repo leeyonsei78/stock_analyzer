@@ -1,8 +1,8 @@
 ﻿# Windows 작업 스케줄러 자동 등록 스크립트
 #   등록 대상: StockAnalyzer_LocalLLM  ->  저장소 루트의 run_local_all.bat --nopause
 #   실행 내용: [1/3] git pull --rebase
-#              [2/3] 로컬 LLM 재주입 (뉴스 포함)  --model qwen2.5:14b --json-mode
-#              [3/3] 로컬 LLM 재주입 (뉴스 제외)  --model qwen2.5:14b --json-mode --no-news
+#              [2/3] 로컬 LLM 재주입 (뉴스 포함)  --model qwen2.5:14b --json-schema
+#              [3/3] 로컬 LLM 재주입 (뉴스 제외)  --model qwen2.5:14b --json-schema --no-news
 #   매일 18:00 실행, 18시를 놓쳤으면 PC 를 켜자마자 한 번 실행합니다 (StartWhenAvailable).
 $ErrorActionPreference = "Stop"
 

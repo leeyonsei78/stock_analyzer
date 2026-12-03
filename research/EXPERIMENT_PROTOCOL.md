@@ -43,7 +43,8 @@
 - 중복 방지: `(source_run_id, model)` 조합으로 자동 skip → 같은 스냅샷을 여러 번 세지 않는다. 모델을 바꾸면 별도 레코드가 쌓인다(`--force`는 명시적 재실행).
 - 형식 실패 구분: 코드펜스·앞뒤 설명·잘린 JSON도 파싱을 시도하되 `parse_strategy`·`parse_error`·`status`(`ok`/`invalid`/`parse_error`)로 남겨 **형식 실패율**과 **선택 성과**를 분리 보고한다. 규칙 위반(`+4%` 추격매수 등)은 T1과 동일하게 `rule_violations`에 기록하고 픽을 버리지 않는다.
 - 구현: `research/run_local_replay.py` (표준 라이브러리만), 실행 안내: `research/LOCAL_REPLAY_GUIDE.md`.
-- 실행: 집 PC에서 매일 저녁 1회 배치 `python research/run_local_replay.py --git-push`.
+- 실행: 집 PC에서 매일 저녁 1회 배치 `python research/run_local_replay.py --json-schema --git-push`.
+- **출력 형식 강제(2026-12-03 개정, Arm 1-L 한정)**: 처음에는 Arm 1과 같은 `response_format={"type":"json_object"}`로 돌렸으나, 이 모드는 "유효한 JSON"만 보장하고 키 구조는 보장하지 않아 `qwen2.5:14b`가 `picks` 대신 `selected_stocks`·`종목들` 같은 키를 생성했고 2026-12-03 실행분이 뉴스 포함 3/9·뉴스 제외 7/7 형식 실패했다. 이에 **프롬프트(system/user)는 바이트 단위로 동결한 채**, 서버 측 `response_format={"type":"json_schema"}`(프롬프트 `[출력 스키마]`와 1:1: `market_view` + `picks` 정확히 5개, `action` enum, `rank`·`confidence` 범위)로 **출력 뼈대만** 강제한다. Arm 1(`gpt-5.4-mini`)의 `json_object`는 그대로 두므로 Arm 1 대 Arm 1-L 비교에서 모델 외 차이는 이 항목 하나로 한정되며, 레코드마다 `response_format_mode`(`json_object`/`json_schema`/`json_schema->json_object` 폴백)로 구분해 집계할 수 있다. 형식 실패율 비교 시 `json_object` 구간(2026-12-01~12-03)과 `json_schema` 구간(2026-12-03 저녁~)을 나누어 보고한다.
 
 ### 비교 설계 (Paired Design)
 

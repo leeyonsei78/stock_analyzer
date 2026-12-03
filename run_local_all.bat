@@ -8,8 +8,13 @@ rem  stock_analyzer : one-click local LLM replay (Arm 1-L)
 rem
 rem  Runs the whole daily local replay in one go:
 rem    [1/3] git pull --rebase        get the newest Arm 1 snapshots
-rem    [2/3] Arm 1-L, news included   --json-mode
-rem    [3/3] Arm 1-L, news excluded   --json-mode --no-news
+rem    [2/3] Arm 1-L, news included   --json-schema
+rem    [3/3] Arm 1-L, news excluded   --json-schema --no-news
+rem
+rem  --json-schema forces the output shape (market_view + exactly 5 picks)
+rem  on the server side; the system/user prompts are unchanged. If the
+rem  server rejects json_schema, the script retries with json_object and
+rem  records that fallback in response_format_mode.
 rem
 rem  Usage
 rem    run_local_all.bat             double-click in Explorer
@@ -66,9 +71,9 @@ echo [1/3] OK
 echo.
 
 rem ---------------- [2/3] Arm 1-L : news included ----------------
-echo [2/3] Arm 1-L : news included  /  --json-mode
+echo [2/3] Arm 1-L : news included  /  --json-schema
 echo ----------------------------------------------------------------
-%PY% research\run_local_replay.py --model %MODEL% --json-mode --git-push
+%PY% research\run_local_replay.py --model %MODEL% --json-schema --git-push
 set "RC_NEWS=%ERRORLEVEL%"
 echo ----------------------------------------------------------------
 call :show_rc "2/3 news-included" "%RC_NEWS%"
@@ -76,9 +81,9 @@ if "%RC_NEWS%"=="2" goto :abort_usage
 echo.
 
 rem ---------------- [3/3] Arm 1-L : news excluded ----------------
-echo [3/3] Arm 1-L : news excluded  /  --json-mode --no-news
+echo [3/3] Arm 1-L : news excluded  /  --json-schema --no-news
 echo ----------------------------------------------------------------
-%PY% research\run_local_replay.py --model %MODEL% --json-mode --no-news --git-push
+%PY% research\run_local_replay.py --model %MODEL% --json-schema --no-news --git-push
 set "RC_NONEWS=%ERRORLEVEL%"
 echo ----------------------------------------------------------------
 call :show_rc "3/3 news-excluded" "%RC_NONEWS%"
@@ -162,7 +167,7 @@ echo         was skipped. Usual causes:
 echo           - Ollama is not running          : start it, or run "ollama serve"
 echo           - model "%MODEL%" not installed  : ollama pull %MODEL%
 echo           - not enough context for it      : retry with a smaller model
-echo             %PY% research\run_local_replay.py --model qwen2.5:7b --json-mode
+echo             %PY% research\run_local_replay.py --model qwen2.5:7b --json-schema
 echo         See the messages above for the exact reason.
 goto :fail
 

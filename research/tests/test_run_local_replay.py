@@ -471,6 +471,81 @@ class TestReplayRecord(Base):
         self.assertEqual(sent["response_format"], {"type": "json_object"})
         self.assertEqual(self.read_log()[0]["parameters_requested"]["response_format"], {"type": "json_object"})
 
+    def test_json_schema_sends_exact_schema_and_records_mode(self):
+        """--json-schema 는 프롬프트를 건드리지 않고 출력 뼈대만 서버에서 강제한다."""
+        rec = source_record()
+        self.write_source([rec])
+        with MockLocal([(200, completion(picks_content()))]) as mock:
+            code, out, err = self.run_main(["--base-url", mock.base_url, "--json-schema"])
+            sent = mock.chat_requests[0]["body"]
+        self.assertEqual(code, 0, err + out)
+
+        # 프롬프트는 바이트 단위로 그대로
+        self.assertEqual(sent["messages"][0]["content"], rec["system_prompt"])
+        self.assertEqual(sent["messages"][1]["content"], rec["user_prompt"])
+
+        fmt = sent["response_format"]
+        self.assertEqual(fmt["type"], "json_schema")
+        self.assertEqual(fmt["json_schema"]["name"], "stock_picks")
+        self.assertIs(fmt["json_schema"]["strict"], True)
+        schema = fmt["json_schema"]["schema"]
+        self.assertEqual(schema["required"], ["market_view", "picks"])
+        picks = schema["properties"]["picks"]
+        self.assertEqual((picks["minItems"], picks["maxItems"]), (5, 5))
+        item = picks["items"]
+        self.assertEqual(sorted(item["required"]),
+                         sorted(["rank", "ticker", "name", "action", "confidence", "rationale", "risk"]))
+        self.assertEqual(item["properties"]["action"]["enum"], ["매수(분할)", "관망"])
+        self.assertEqual(item["properties"]["rank"]["type"], "integer")
+        self.assertEqual(item["properties"]["confidence"]["type"], "number")
+
+        logged = self.read_log()[0]
+        self.assertEqual(logged["status"], "ok")
+        self.assertEqual(logged["parameters_requested"]["response_format"], fmt)
+        self.assertEqual(logged["response_format_mode"], "json_schema")
+        self.assertFalse(logged["response_format_fallback"])
+        self.assertEqual(logged["parameters_effective"]["response_format"]["type"], "json_schema")
+        self.assertEqual(logged["parameter_adjustments"], [])
+
+    def test_json_schema_rejected_falls_back_to_json_object(self):
+        self.write_source([source_record()])
+        err400 = (400, {"error": {"message": "Unsupported parameter: 'response_format' is not supported with this model.",
+                                  "type": "invalid_request_error", "code": "unsupported_parameter"}})
+        with MockLocal([err400, (200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--json-schema"])
+            first, second = mock.chat_requests[0]["body"], mock.chat_requests[1]["body"]
+        self.assertEqual(code, 0, err)
+        self.assertEqual(first["response_format"]["type"], "json_schema")
+        self.assertEqual(second["response_format"], {"type": "json_object"}, "스키마 거부 시 json_object 로 낮춰 재시도")
+
+        logged = self.read_log()[0]
+        self.assertEqual(logged["status"], "ok")
+        self.assertEqual(logged["parameters_requested"]["response_format"]["type"], "json_schema")
+        self.assertEqual(logged["parameters_effective"]["response_format"], {"type": "json_object"})
+        self.assertEqual(logged["response_format_mode"], "json_schema->json_object")
+        self.assertTrue(logged["response_format_fallback"])
+        self.assertTrue(any(a.get("removed") == "response_format:json_schema"
+                            for a in logged["parameter_adjustments"]))
+        self.assertEqual([a["status"] for a in logged["http_attempts"]], [400, 200])
+
+    def test_json_schema_survives_other_param_stripping(self):
+        self.write_source([source_record()])
+        err400 = (400, {"error": {"message": "Unsupported parameter: 'temperature' is not supported with this model."}})
+        with MockLocal([err400, (200, completion(picks_content()))]) as mock:
+            code, _, err = self.run_main(["--base-url", mock.base_url, "--json-schema"])
+            second = mock.chat_requests[1]["body"]
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("temperature", second)
+        self.assertEqual(second["response_format"]["type"], "json_schema", "다른 파라미터 거부로 스키마를 잃으면 안 된다")
+        self.assertEqual(self.read_log()[0]["response_format_mode"], "json_schema")
+
+    def test_json_schema_and_json_mode_are_mutually_exclusive(self):
+        self.write_source([source_record()])
+        with self.assertRaises(SystemExit) as ctx:
+            with redirect_stderr(io.StringIO()):
+                self.run_main(["--json-schema", "--json-mode"])
+        self.assertEqual(ctx.exception.code, 2)
+
     def test_custom_parameters_are_flagged(self):
         self.write_source([source_record()])
         with MockLocal([(200, completion(picks_content()))]) as mock:
