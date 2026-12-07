@@ -346,9 +346,9 @@ ARM_PATH_RE = re.compile(r"(gpt|openai|local_llm|nonews|news_)", re.IGNORECASE)
 BUY_PREFIXES = ("매수", "buy")
 HOLD_PREFIXES = ("관망", "보유", "현금", "hold", "cash", "watch")
 
-RET_FIELDS = ("ret_pct", "pct", "return_pct", "chg_pct", "ret")
+RET_FIELDS = ("ret_pct", "pct", "return_pct", "chg_pct", "change_pct", "ret")
 BASE_FIELDS = ("base", "ref", "ref_price", "p0", "price_at_recommendation")
-NOW_FIELDS = ("now", "close", "curr_price", "p1")
+NOW_FIELDS = ("now", "close", "curr_price", "cur_price", "p1")
 
 
 def first_present(item: dict, fields):
@@ -462,7 +462,7 @@ def summarize_items(rows):
     hold_defense = sum(1 for r in holds if r["ret_pct"] <= 0.0)
     avg_raw = sum(r["ret_pct"] for r in observed) / len(observed) if observed else None
     # 프로토콜 §3: 관망(현금)은 시장 노출 0 → 포트폴리오 수익률 기여 0.00%
-    portfolio = [(r["ret_pct"] if r["side"] == "buy" else 0.0) for r in rows if r["side"] in ("buy", "hold")]
+    portfolio = [(r["ret_pct"] if r["side"] == "buy" else 0.0) for r in rows if r["side"] in ("buy", "hold") and (r["side"] == "hold" or r["ret_pct"] is not None)]
     avg_portfolio = sum(portfolio) / len(portfolio) if portfolio else None
 
     def rate(num, den):

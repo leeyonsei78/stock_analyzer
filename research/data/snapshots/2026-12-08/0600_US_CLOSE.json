@@ -1,0 +1,103 @@
+{
+  "snapshot_id": "2026-12-08T06:00:00+09:00_US_CLOSE",
+  "captured_at_kst": "2026-12-08T06:00:00+09:00",
+  "market": "US_CLOSE",
+  "source": "yahoo_finance_4pm_est_close",
+  "indices": {
+    "SP500": {
+      "price": 7209.11,
+      "chg_pct": -1.21
+    },
+    "NASDAQ": {
+      "price": 23766.11,
+      "chg_pct": -1.74
+    },
+    "DOW": {
+      "price": 50392.03,
+      "chg_pct": -0.73
+    }
+  },
+  "quotes": {
+    "AAPL": {
+      "close": 349.32
+    },
+    "ABBV": {
+      "close": 289.48
+    },
+    "AMD": {
+      "close": 428.69
+    },
+    "AMGN": {
+      "close": 481.26
+    },
+    "AMZN": {
+      "close": 254.9
+    },
+    "AVGO": {
+      "close": 310.11
+    },
+    "AXP": {
+      "close": 308.43
+    },
+    "BMY": {
+      "close": 64.69
+    },
+    "BRK-B": {
+      "close": 576.33
+    },
+    "COST": {
+      "close": 1096.73
+    },
+    "GLD": {
+      "close": 346.38
+    },
+    "GOOGL": {
+      "close": 287.67
+    },
+    "JNJ": {
+      "close": 267.49
+    },
+    "JPM": {
+      "close": 314.78
+    },
+    "LLY": {
+      "close": 1428.28
+    },
+    "LMT": {
+      "close": 618.45
+    },
+    "MA": {
+      "close": 674.6
+    },
+    "META": {
+      "close": 650.09
+    },
+    "MRK": {
+      "close": 143.03
+    },
+    "MSFT": {
+      "close": 457.98
+    },
+    "NVDA": {
+      "close": 130.66
+    },
+    "RTX": {
+      "close": 203.16
+    },
+    "TSLA": {
+      "close": 368.12
+    },
+    "UNH": {
+      "close": 358.55
+    },
+    "V": {
+      "close": 433.56
+    },
+    "WMT": {
+      "close": 125.72
+    },
+    "XOM": {
+      "close": 162.16
+    }
+  }
+}
