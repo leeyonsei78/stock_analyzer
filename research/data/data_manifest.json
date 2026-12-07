@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-07T09:29:34+09:00",
+  "generated_at_kst": "2026-12-07T16:02:07+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "1e636e6f292ee0ba7249ec5539081bc9303ffc04",
+  "git_head_at_generation": "3a690a450473c63c56ec0d052960fc0d65f2bbab",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "checks": {
@@ -26,16 +26,16 @@
       "status": "ok",
       "states": {
         "research/data/research_log.jsonl": "unchanged",
-        "research/data/openai_gpt54mini_log.jsonl": "unchanged",
-        "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
+        "research/data/openai_gpt54mini_log.jsonl": "append_only_ok",
+        "research/data/openai_gpt54mini_nonews_log.jsonl": "append_only_ok",
         "research/data/local_llm_log.jsonl": "unchanged",
         "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
       "rewritten": []
     },
     "snapshots_valid": {
-      "ok": true,
-      "errors": 0
+      "ok": false,
+      "errors": 1
     }
   },
   "files": [
@@ -68,24 +68,24 @@
       "path": "research/data/openai_gpt54mini_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 1661517,
-      "records": 33,
+      "bytes": 1963578,
+      "records": 39,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T11:23:17+09:00",
-      "last_timestamp_kst": "2026-12-07T09:00:58+09:00",
+      "last_timestamp_kst": "2026-12-07T15:01:06+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "2266121c17bda9ec171571a6a9ffd50593b401727e524e736b6826cb8d004454",
-      "prefix_sha256": "48b310eda1784e7f51ab619a2cb960dc7faa9d46532549ad9170aa778b54ab9b",
-      "last_record_sha256": "812fb516ec9a757874af62f1fe64cab15c268a51103643a296600b68dfa45fc8",
+      "sha256": "83063ae75999860fd4bd66671c9c0ad85edb747c4c7c586d01d9f23cfc03998f",
+      "prefix_sha256": "7aa2de07398f195e59eada21d18e447ae2923743deee334d813e1a14d46cbdf1",
+      "last_record_sha256": "b03f01153606e4d11f5e12b538fbe46fe7f8eac24ab6423e9f9eb50c638f4ff6",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "append_only_ok",
+        "detail": "기존 33건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
       },
       "ok": true
     },
@@ -93,24 +93,24 @@
       "path": "research/data/openai_gpt54mini_nonews_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 697598,
-      "records": 18,
+      "bytes": 930432,
+      "records": 24,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-03T10:02:28+09:00",
-      "last_timestamp_kst": "2026-12-07T09:01:41+09:00",
+      "last_timestamp_kst": "2026-12-07T15:01:52+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "bae0db0acaf76ab472505b0cf4207306fb9c4edfc8159d480ea13271c42c1a70",
-      "prefix_sha256": "89cd91498b5a050440a0a30e0dfc42d40ec87ce7569f605b90774a6fe81381f2",
-      "last_record_sha256": "012a6b3e5962362e92b2a8d6cf25c0e5ab81cd4fb34c472f66898de8cc0f6dfd",
+      "sha256": "5463716929cf08dd23d6a6aff3d379a20dfac24d735aa2bcb226c8603ff40515",
+      "prefix_sha256": "0aa6aad08f5768b2eeda743df7cd90040b39b563ba4c0b17179b5eb07466987d",
+      "last_record_sha256": "64f61697a84b57b2298815c1ae6fb0343e8eb0a55a665b9fd540eecfa2bbab20",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "append_only_ok",
+        "detail": "기존 18건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
       },
       "ok": true
     },
@@ -184,8 +184,20 @@
     "exists": true,
     "count": 0,
     "files": [],
-    "invalid": [],
-    "errors": [],
+    "invalid": [
+      {
+        "path": "research/data/snapshots/2026-12-07_KR_close.json",
+        "bytes": 7910,
+        "sha256": "a36f17403614f0d9c7dbb29709aa430bfc86f6cb8ff76e6838fd4202584c2e3b",
+        "missing_keys": [
+          "snapshot_id",
+          "quotes"
+        ]
+      }
+    ],
+    "errors": [
+      "research/data/snapshots/2026-12-07_KR_close.json: 필수 키 누락 snapshot_id, quotes"
+    ],
     "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KRX|US|KRX_PREMARKET|US_CLOSE}.json"
   },
   "track_recalculation": {
@@ -304,6 +316,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-07T09:27:34+09:00"
+    "generated_at_kst": "2026-12-07T09:29:34+09:00"
   }
 }
