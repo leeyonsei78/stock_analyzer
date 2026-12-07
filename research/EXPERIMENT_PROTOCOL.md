@@ -188,5 +188,112 @@
    - 가설: 평상시·추세 국면에서는 뉴스 잡음에 흔들리지 않는 전통 퀀트(수급·기술 지표)의 선별력이 안정적일 수 있으며, 급락·돌발 뉴스 국면에서는 맥락을 해석해 관망(`Hold`) 및 방어주 비중을 높이는 LLM/자율 에이전트의 하방 방어(Alpha) 우위가 두드러지는지 검증한다.
 
 
+## 10. 데이터 무결성 및 사후 조작 방지 (Append-Only · 원시 스냅샷 · SHA-256 매니페스트) (2026-12-07 추가)
 
+논문 투고 시 "실험 로그를 나중에 손댄 것이 아닌가"라는 의심을 데이터로 반박하기 위한 장치다.
+원칙은 하나다. **원자료는 고치지 않고, 그 시각에 무엇을 보고 판단했는지를 원시 스냅샷과 해시로 함께 남긴다.**
 
+### 10.1 원자료 불변 원칙 (Append-Only)
+
+1. `research/data/*.jsonl`(`research_log`, `openai_gpt54mini_log`, `openai_gpt54mini_nonews_log`,
+   `local_llm_log`, `local_llm_nonews_log`)은 **추가 전용**이다. 기존 레코드의 필드 수정·삭제·순서 변경은 하지 않는다.
+2. 실행 스크립트는 항상 파일 끝에 1줄을 append 한다(전체 재작성 금지).
+3. 오류가 발견되어도 **기존 줄을 고치지 않는다.** 정정 레코드를 새 줄로 추가하고, `research/notes.md`에
+   (a) 대상 레코드의 `timestamp_kst`, (b) 오류 내용, (c) 정정 사유, (d) 정정 시각을 적는다.
+   정정 레코드에는 `correction_of`(원 레코드의 `timestamp_kst`)를 넣어 연결한다.
+   → 본문 표에는 정정 레코드 기준 값을 쓰고, 각주에 정정 이력을 남긴다.
+4. 요약(summary) 필드는 원자료에서 언제든 다시 계산할 수 있어야 한다. 요약값과 재계산값이 다르면
+   **재계산값을 채택**하고 그 사실을 기록한다(§10.4).
+
+### 10.2 원시 시세 스냅샷 동반 적재
+
+1. 매 정시·마감 실행은 픽을 확정하기 **전에** 그 시각의 원시 시세를
+   `research/data/snapshots/YYYY-MM-DD/HHMM_{MARKET}.json` 으로 저장하고, 픽·검증 레코드와 **같은 커밋**에 올린다.
+   (파일 배치·스키마 상세는 `research/data/snapshots/README.md`)
+2. 스냅샷 필수 키: `snapshot_id`, `captured_at_kst`, `market`, `indices`, `quotes`, `news`,
+   `universe_sha256`, `prompt_version`.
+   - `quotes`는 그 시점 관측 종목 전체(Track B는 `universe_50.json` 50종목)의 원본 가격·등락률.
+   - `news`는 프롬프트에 실제 주입한 헤드라인 원문(없으면 빈 배열).
+   - `universe_sha256`은 그 시점 `research/universe_50.json`의 해시다. 유니버스가 몰래 바뀌지 않았음을 보인다.
+3. **커밋 시각이 곧 수집 시각의 상한**이다. 따라서 "그 시각 이후 정보를 써서 픽을 만들었다"(look-ahead bias)는
+   주장은 Git 타임스탬프와 스냅샷 내용으로 반박된다.
+4. 스냅샷도 추가 전용이다. 수집 오류가 있어도 기존 파일을 고치지 않고 새 스냅샷을 추가하며, 사유를 `notes.md`에 남긴다.
+
+### 10.3 SHA-256 매니페스트와 검증 절차
+
+```
+python3 research/verify_reproducibility.py                  # 검증 + 요약 출력 (표준 라이브러리만 사용)
+python3 research/verify_reproducibility.py --write-manifest # research/data/data_manifest.json 갱신
+python3 research/verify_reproducibility.py --strict         # append-only 위반·스냅샷 오류도 실패(exit 1)
+python3 research/verify_reproducibility.py --json           # 매니페스트 전체를 JSON으로 출력
+```
+
+검사 항목:
+
+| 항목 | 내용 | 실패 시 |
+| --- | --- | --- |
+| JSON 문법 | 각 JSONL 줄이 유효한 JSON 객체인지(줄 번호·미리보기 기록) | exit 1 |
+| 타임스탬프 중복 | `timestamp_kst`(없으면 `source_timestamp_kst`) 중복 0건 | exit 1 |
+| 단조 증가 | 위 시각이 기록 순서대로 증가(역행·중복 0건) | exit 1 |
+| 타임스탬프 누락 | 모든 레코드에 시각 존재 | exit 1 |
+| Append-Only | 이전 매니페스트의 **접두 해시(prefix_sha256)** 와 현재 파일 앞 N건 해시 비교 | `--strict`에서 exit 1 |
+| 원시 스냅샷 | `snapshots/**/*.json` 문법·필수 키·파일명 규칙 | `--strict`에서 exit 1 |
+
+`data_manifest.json`에 고정하는 값:
+
+- 파일별 `sha256`(전체), `prefix_sha256`(앞 N건), `last_record_sha256`, `records`, `bytes`
+- `first_timestamp_kst` / `last_timestamp_kst`, `monotonic_increasing`
+- `append_only.status` — `initial`(최초 기준선) / `unchanged`(변경 없음) / `append_only_ok`(추가만 발생) /
+  `rewritten`(과거 레코드 재작성) / `truncated`(건수 감소) / `unknown`
+- 스냅샷 파일별 `sha256`·`captured_at_kst`·`quotes` 개수
+- `track_recalculation`(§10.4 재계산 결과), `generated_at_kst`, `git_head_at_generation`
+
+운영 규칙:
+
+1. 정시 실행 직후, 주간 성적표 작성 전, 그리고 **논문 투고 직전**에 반드시 `--write-manifest`로 갱신해 커밋한다.
+   매니페스트 커밋 해시가 그 시점 데이터 지문이다.
+2. `append_only.status`가 `rewritten`/`truncated`이면 그 자체가 이상 신호다. 원인을 확인해 `notes.md`에 적기 전에는
+   투고용 수치를 확정하지 않는다.
+3. 매니페스트는 `generated_at_kst` 때문에 매 실행마다 바뀐다. 데이터가 그대로면 `unchanged`로 남으므로 정상이다.
+
+### 10.4 단일 진실 기준 성과 재계산 (Summary → Recalculation)
+
+2026-12-01~05 로그의 **레코드별 요약 필드**(`direction_hits`, `net_profit_hits`, `buy_net_hits`,
+`fee_cut_accuracy` 등)는 작성 시점마다 표기 관례가 달라(관망 포함 여부, `hit` 정의, 분모 기준) 그대로 인용하면
+표 간 수치가 어긋난다. 그래서 본문 수치는 **종목 단위 원시 관측에서 다시 계산한 값만** 사용한다.
+
+재계산 규칙(고정):
+
+| 지표 | 정의 |
+| --- | --- |
+| 등락률 | 기준가·현재가가 모두 있으면 `(현재가-기준가)/기준가×100`으로 재계산하고, 없을 때만 기록된 등락률을 쓴다 |
+| 방향 적중 | `매수(분할)`은 등락률 `> 0`, `관망`은 등락률 `<= 0` (보합은 매수 실패·관망 적중) |
+| 실수익 적중 | **매수 종목에 한해** 등락률 `> +0.20%`(왕복 거래비용 차감). 관망은 시장 노출이 0이므로 분모에서 제외 |
+| 관망 방어 적중 | 관망 종목 중 등락률 `<= 0`인 비율(하방 방어력) |
+| 평균 등락 | 관측 등락률 단순 평균(`avg_return_pct`), 관망을 0.00%로 처리한 포트폴리오 평균(`avg_return_portfolio_pct`)을 함께 보고 |
+| 의견 미확인 | 종목 레코드에 의견이 없으면 1시간 전 원본 픽 레코드에서 의견을 조회하고, 그래도 없으면 방향 분모에서 제외 |
+| 트랙 구분 | 블록 경로 라벨(`track_a`/`track_b`/`polly_track_ab`) + 티커의 `universe_50.json` 소속 여부로 교차 확인. Arm 1(gpt·로컬) 블록은 Track A·B 집계에서 제외 |
+
+초기 기준선(2026-12-07 09:27 KST 생성 매니페스트, 1h 지평, `research_log.jsonl` 49레코드):
+
+| 구분 | 회차 | 종목 | 방향 적중 | 실수익(+0.2%) | 평균 등락 | 관망 방어 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Track A (전체 시장) | 12 | 60 | 23/60 (38.3%) | 10/46 (21.7%) | −0.43% | 10/14 (71.4%) |
+| Track B (유니버스50) | 5 | 25 | 7/25 (28.0%) | 4/20 (20.0%) | −0.16% | 2/5 (40.0%) |
+| A/B 공통 (Polly 픽) | 13 | 65 | 30/65 (46.2%) | 17/45 (37.8%) | +0.12% | 7/20 (35.0%) |
+
+- **Track B 라벨 단독 검증은 2026-12-02 16:00 KST까지다.** 이후 회차는 `universe_50_picks_matches_track_a`(7건)로
+  Track A와 픽이 동일해 A/B 공통으로 집계된다. 따라서 Track B 성과는 티커가 `universe_50.json`에 속하는지로
+  다시 나눈 교차 검증으로 이어서 산출한다(유니버스 소속 96종목: 방향 36/96=37.5%, 실수익 19/73=26.0%, 평균 −0.28%).
+- 위 수치는 표본이 5거래일 미만인 초기값이다. 본문 1차 평가는 §3의 1거래일·3거래일 종가 지평으로 하고,
+  1시간 지평은 신호 반응성(secondary) 지표로만 쓴다.
+
+### 10.5 한계와 보완 (심사 대응)
+
+1. **Git 이력은 저장소 관리자가 재작성(force push)할 수 있다.** 매니페스트 커밋 해시를 GitHub Actions 실행 기록
+   (URL·run id), ORCID/arXiv 사전 등록, 외부 타임스탬프 서비스 등 **저장소 밖 고정점**과 교차로 남겨 보완한다.
+2. 검증기는 "검증 시점 이후"의 변조를 잡는다. 매니페스트 **최초 기준선(2026-12-07) 이전** 구간은 `initial`로만
+   남으므로, 최초 기준선 커밋 해시와 그 시점 `sha256`을 논문 부록(Data Availability Statement)에 명시한다.
+3. 데이터 생성자가 1인이라 독립 복제 실험이 아니다. 대신 ① 프롬프트·입력 전문 저장, ② 결정론 파라미터
+   (`temperature=0`, `seed`), ③ 원시 스냅샷 재주입(`--replay`, Arm 1-L)으로 "제3자가 같은 입력으로 재현 가능"을 보인다(§4.1~4.2).
+4. 스냅샷은 저장소 용량을 늘린다. 50종목·일 8회 기준 월 수 MB 수준이며, 원자료 보존을 위해 분할·압축·삭제하지 않는다.
