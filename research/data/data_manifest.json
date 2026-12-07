@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-07T16:02:48+09:00",
+  "generated_at_kst": "2026-12-07T16:03:11+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "c00dd52c876be4094b62a7d9664470d49c14fb79",
+  "git_head_at_generation": "11ad43efc5eb02daddc2f68d4b714f6f90699f20",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "checks": {
@@ -26,8 +26,8 @@
       "status": "ok",
       "states": {
         "research/data/research_log.jsonl": "unchanged",
-        "research/data/openai_gpt54mini_log.jsonl": "unchanged",
-        "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
+        "research/data/openai_gpt54mini_log.jsonl": "append_only_ok",
+        "research/data/openai_gpt54mini_nonews_log.jsonl": "append_only_ok",
         "research/data/local_llm_log.jsonl": "unchanged",
         "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
@@ -68,24 +68,24 @@
       "path": "research/data/openai_gpt54mini_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 1963578,
-      "records": 39,
+      "bytes": 2013501,
+      "records": 40,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T11:23:17+09:00",
-      "last_timestamp_kst": "2026-12-07T15:01:06+09:00",
+      "last_timestamp_kst": "2026-12-07T16:01:45+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "83063ae75999860fd4bd66671c9c0ad85edb747c4c7c586d01d9f23cfc03998f",
-      "prefix_sha256": "7aa2de07398f195e59eada21d18e447ae2923743deee334d813e1a14d46cbdf1",
-      "last_record_sha256": "b03f01153606e4d11f5e12b538fbe46fe7f8eac24ab6423e9f9eb50c638f4ff6",
+      "sha256": "30cb6d22744a622f917f1303723f3b8a0241d5687082b504df16d28cc7c86d48",
+      "prefix_sha256": "a052ce3d97918cd0608e2ec040df469ba2477af87055c5423a2938a0efabe652",
+      "last_record_sha256": "695f899ae1a153902e0542314369274a3aeb587f13b66a879bb551d725169cae",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "append_only_ok",
+        "detail": "기존 39건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
       },
       "ok": true
     },
@@ -93,24 +93,24 @@
       "path": "research/data/openai_gpt54mini_nonews_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 930432,
-      "records": 24,
+      "bytes": 969368,
+      "records": 25,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-03T10:02:28+09:00",
-      "last_timestamp_kst": "2026-12-07T15:01:52+09:00",
+      "last_timestamp_kst": "2026-12-07T16:02:26+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "5463716929cf08dd23d6a6aff3d379a20dfac24d735aa2bcb226c8603ff40515",
-      "prefix_sha256": "0aa6aad08f5768b2eeda743df7cd90040b39b563ba4c0b17179b5eb07466987d",
-      "last_record_sha256": "64f61697a84b57b2298815c1ae6fb0343e8eb0a55a665b9fd540eecfa2bbab20",
+      "sha256": "3c75b84b2d0b1ff9899137e7e2c0db2b81e3d71010ffba96a72c6b34ed83da96",
+      "prefix_sha256": "9e9628cc08eef053b774859fd4ea8ea4a7049f8298e60f31031442e2a2998fe8",
+      "last_record_sha256": "77f667575c4c48fbae9440f675b8c5b623638dbdd66125d4351ac825c02d9d0b",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "append_only_ok",
+        "detail": "기존 24건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
       },
       "ok": true
     },
@@ -314,6 +314,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-07T16:02:07+09:00"
+    "generated_at_kst": "2026-12-07T16:02:48+09:00"
   }
 }
