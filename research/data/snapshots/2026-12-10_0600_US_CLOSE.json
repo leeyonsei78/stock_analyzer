@@ -1,0 +1,104 @@
+{
+  "timestamp_kst": "2026-12-10T06:00:00+09:00",
+  "market": "US_CLOSE",
+  "indices": {
+    "S&P500": {
+      "price": 7258.06,
+      "day_pct": 0.49
+    },
+    "NASDAQ": {
+      "price": 24063.38,
+      "day_pct": 1.0
+    },
+    "DOW": {
+      "price": 50735.06,
+      "day_pct": 0.62
+    },
+    "VIX": {
+      "price": 21.52,
+      "day_pct": -1.42
+    }
+  },
+  "quotes": {
+    "PLTR": {
+      "name": "팔란티어",
+      "price": 188.41,
+      "day_pct": 6.11
+    },
+    "ORCL": {
+      "name": "오라클",
+      "price": 99.36,
+      "day_pct": 4.81
+    },
+    "MRVL": {
+      "name": "마벨 테크놀로지",
+      "price": 153.88,
+      "day_pct": 4.89
+    },
+    "ANET": {
+      "name": "아리스타 네트웍스",
+      "price": 194.98,
+      "day_pct": 1.98
+    },
+    "CRWD": {
+      "name": "크라우드스트라이크",
+      "price": 246.37,
+      "day_pct": 0.37
+    },
+    "AMD": {
+      "name": "AMD",
+      "price": 437.85,
+      "day_pct": 2.14
+    },
+    "CSCO": {
+      "name": "시스코 시스템즈",
+      "price": 120.57,
+      "day_pct": 8.98
+    },
+    "NVDA": {
+      "name": "엔비디아",
+      "price": 132.82,
+      "day_pct": 1.49
+    },
+    "MSFT": {
+      "name": "마이크로소프트",
+      "price": 457.89,
+      "day_pct": -0.15
+    },
+    "AVGO": {
+      "name": "브로드컴",
+      "price": 316.37,
+      "day_pct": 1.98
+    },
+    "MU": {
+      "name": "마이크론",
+      "price": 739.08,
+      "day_pct": 8.99
+    },
+    "TSLA": {
+      "name": "테슬라",
+      "price": 349.02,
+      "day_pct": -5.19
+    },
+    "AAPL": {
+      "name": "애플",
+      "price": 352.27,
+      "day_pct": 0.8
+    },
+    "META": {
+      "name": "메타",
+      "price": 651.17,
+      "day_pct": 0.09
+    },
+    "AMZN": {
+      "name": "아마존",
+      "price": 257.55,
+      "day_pct": 0.9
+    },
+    "GOOGL": {
+      "name": "알파벳",
+      "price": 282.54,
+      "day_pct": -1.81
+    }
+  }
+}
