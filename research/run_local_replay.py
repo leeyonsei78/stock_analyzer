@@ -285,6 +285,157 @@ def _has_picks(obj: dict | list) -> bool:
     return any(k in obj for k in keys)
 
 
+# 유니버스 50종목의 영문 별칭 — 로컬 LLM이 `name`·`ticker` 자리에 영문 상호를 넣는 경우를
+# 종목코드로 되돌리기 위한 보조 사전. 키는 `_clean_key()` 기준(공백·구두점 제거, 대문자)이며
+# 실제 유니버스에 있는 코드만 매칭한다(없는 코드는 무시).
+EN_NAME_ALIASES: dict[str, str] = {
+    "SAMSUNGELECTRONICS": "005930",
+    "SAMSUNGELECTRONIC": "005930",
+    "SAMSUNGELEC": "005930",
+    "SAMSUNGELECTRONICSCOLTD": "005930",
+    "SKHYNIX": "000660",
+    "NAVER": "035420",
+    "NAVERCORP": "035420",
+    "LGCHEM": "051910",
+    "LGCHEMICAL": "051910",
+    "HYUNDAIMOTOR": "005380",
+    "HYUNDAI": "005380",
+    "HYUNDAIMOTORS": "005380",
+    "SAMSUNGBIOLOGICS": "207940",
+    "SAMSUNGBIOLOGICSCOLTD": "207940",
+    "KBFINANCIAL": "105560",
+    "KBFINANCIALGROUP": "105560",
+    "POSCOHOLDINGS": "005490",
+    "POSCO": "005490",
+    "HANWHAAEROSPACE": "012450",
+    "HANWHAAEROSPACECOLTD": "012450",
+    "KAKAO": "035720",
+    "KAKAOCORP": "035720",
+    "HDKOREASHIPBUILDING": "009540",
+    "HDSHIPBUILDING": "009540",
+    "HDKSOE": "009540",
+    "DOOSANENERBILITY": "034020",
+    "WURITECHNOLOGYINVESTMENT": "041190",
+    "WOORITECHNOLOGYINVESTMENT": "041190",
+    "RAINBOWROBOTICS": "277810",
+    "KAKAOPAY": "377300",
+    "KAKAOPAYCORP": "377300",
+    "KODEXGOLD": "132030",
+    "SKTELECOM": "017670",
+    "SKTELECOMCOLTD": "017670",
+    "SOIL": "010950",
+    "SOILCORP": "010950",
+    "AMOREPACIFIC": "090430",
+    "AMOREPACIFICCORP": "090430",
+    "HYBE": "352820",
+    "HYBECOLTD": "352820",
+    "KIA": "000270",
+    "KIACORP": "000270",
+    "HYUNDAIMOBIS": "012330",
+    "SAMSUNGSDI": "006400",
+    "LGENERGYSOLUTION": "373220",
+    "LGES": "373220",
+    "ECOPROBM": "247540",
+    "ECOPROBMCOLTD": "247540",
+    "SAMSUNGELECTROMECHANICS": "009150",
+    "SAMSUNGFINEMECHANICS": "009150",
+    "HANMISEMICONDUCTOR": "042700",
+    "LEENOINDUSTRIAL": "058470",
+    "ISUPETASYS": "007660",
+    "LGELECTRONICS": "066570",
+    "LGELECTRONIC": "066570",
+    "LGELECTRONICSCOLTD": "066570",
+    "LGINNOTEK": "011070",
+    "SKSQUARE": "402340",
+    "SKSQUARECOLTD": "402340",
+    "KRAFTON": "259960",
+    "CELLTRION": "068270",
+    "ALTEOGEN": "196170",
+    "SHINHANFINANCIAL": "055550",
+    "SHINHANFINANCIALGROUP": "055550",
+    "SHINHAN": "055550",
+    "HANAFINANCIAL": "086790",
+    "HANAFINANCIALGROUP": "086790",
+    "MERITZFINANCIAL": "138040",
+    "MERITZFINANCIALGROUP": "138040",
+    "SAMSUNGLIFE": "032830",
+    "SAMSUNGLIFEINSURANCE": "032830",
+    "MIRAEASSETSECURITIES": "006800",
+    "MIRAEASSET": "006800",
+    "SAMSUNGCANDT": "028260",
+    "SAMSUNGCANDTCORP": "028260",
+    "KOREAZINC": "010130",
+    "SKINNOVATION": "096770",
+    "HDHYUNDAIHEAVY": "329180",
+    "HDHYUNDAIHEAVYINDUSTRIES": "329180",
+    "HANWHAOCEAN": "042660",
+    "HYUNDAIROTEM": "064350",
+    "LIGDEFENSEANDAEROSPACE": "079550",
+    "LIGDEFENSEAEROSPACE": "079550",
+    "HYOSUNGHEAVYINDUSTRIES": "298040",
+    "LSELECTRIC": "010120",
+    "HDHYUNDAIELECTRIC": "267260",
+}
+
+# 6자리 종목코드 — 'SK텔레콤(017670)', '삼성전자 005930' 처럼 이름에 섞여 나오는 경우를 뽑아낸다.
+_SIX_DIGIT_CODE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
+# 종목명 뒤에 붙는 법인격 표기 (매칭 전에 떼어 낸다)
+_NAME_SUFFIXES = (
+    "COLTD", "COLIMITED", "LIMITED", "LTD", "INCORPORATED", "INC",
+    "CORPORATION", "CORP", "COMPANY", "PLC", "CO",
+)
+_KOREAN_NOISE = ("주식회사", "(주)", "㈜")
+
+
+def _clean_key(value: object) -> str:
+    """매칭용 키: 따옴표·공백·법인격 표기를 제거하고 대문자로. 괄호는 남긴다."""
+    s = str(value or "").strip().strip("'\"`“”‘’[]")
+    s = s.replace("\u00a0", " ")
+    for noise in _KOREAN_NOISE:
+        s = s.replace(noise, "")
+    return s.replace(" ", "").upper()
+
+
+def _compress_key(value: object) -> str:
+    """매칭용 키: `_clean_key()` 에서 영숫자·한글만 남긴다(S-Oil → SOIL, 삼성전자(주) → 삼성전자)."""
+    return re.sub(r"[^0-9A-Z가-힣]", "", _clean_key(value))
+
+
+def _match_universe_stock(raw: object, code_to_stock: dict, name_lookup: dict) -> dict | None:
+    """문자열 하나(코드/종목명/영문 별칭/이름+코드 혼합)를 유니버스 종목으로 해석한다.
+
+    유니버스에 실제로 있는 종목만 돌려주고, 없으면 None (가짜 코드·미등록 종목은 그대로 남겨
+    `validate_response` 가 걸러내게 한다).
+    """
+    text = str(raw if raw is not None else "").strip()
+    if not text:
+        return None
+    # (1) 6자리 코드 그대로
+    if text in code_to_stock:
+        return code_to_stock[text]
+    # (2) 문자열 안에 섞인 6자리 코드 — 'SK텔레콤(017670)', '017670 SK텔레콤'
+    for found in _SIX_DIGIT_CODE.finditer(text):
+        if found.group(1) in code_to_stock:
+            return code_to_stock[found.group(1)]
+    # (3) 종목명·영문 별칭 (괄호 부가설명 제거본 → 원문 순서로 시도)
+    without_parens = re.sub(r"[([{].*?[)\]}]", "", text)
+    keys: list[str] = []
+    for base in (text, without_parens):
+        for key in (_clean_key(base), _compress_key(base)):
+            if key and key not in keys:
+                keys.append(key)
+    for key in list(keys):  # 'Samsung Electronics Co., Ltd.' → 'SAMSUNGELECTRONICS'
+        for variant in _NAME_SUFFIXES:
+            if key.endswith(variant) and len(key) > len(variant) + 1:
+                stripped = key[: -len(variant)]
+                if stripped not in keys:
+                    keys.append(stripped)
+    for key in keys:
+        if key in name_lookup:
+            return name_lookup[key]
+    return None
+
+
 def normalize_parsed_picks(parsed: dict | None, universe: dict, quotes: dict) -> dict | None:
     """로컬 LLM이 한국어 키('종목', '종목명', '비고')나 비표준 스키마로 출력했을 때
     표준 스키마(picks[i].ticker, name, action, rationale)로 변환해 채워 넣는다."""
@@ -323,14 +474,21 @@ def normalize_parsed_picks(parsed: dict | None, universe: dict, quotes: dict) ->
     if not isinstance(picks, list):
         return parsed
 
-    # 2) 유니버스 종목 매핑 테이블
+    # 2) 유니버스 종목 매핑 테이블 (코드 / 한글·영문 종목명 / 영문 별칭)
     stocks = universe.get("stocks") or []
-    name_to_stock: dict[str, dict] = {}
     code_to_stock: dict[str, dict] = {}
+    name_lookup: dict[str, dict] = {}
     for s in stocks:
         code_to_stock[s["ticker"]] = s
-        name_clean = s["name"].replace(" ", "").upper()
-        name_to_stock[name_clean] = s
+        for key in (_clean_key(s.get("name")), _compress_key(s.get("name"))):
+            if key:
+                name_lookup[key] = s
+    for alias, code in EN_NAME_ALIASES.items():
+        stock = code_to_stock.get(code)
+        if stock is None:  # 유니버스에 없는 코드의 별칭은 무시
+            continue
+        name_lookup.setdefault(_clean_key(alias), stock)
+        name_lookup.setdefault(_compress_key(alias), stock)
 
     normalized: list[dict] = []
     for pick in picks:
@@ -342,16 +500,14 @@ def normalize_parsed_picks(parsed: dict | None, universe: dict, quotes: dict) ->
         ticker = str(p.get("ticker") or p.get("code") or p.get("종목코드") or "").strip()
         name = str(p.get("name") or p.get("종목명") or p.get("종목") or "").strip()
 
-        if not ticker and name:
-            matched = name_to_stock.get(name.replace(" ", "").upper())
-            if matched:
-                ticker = matched["ticker"]
-                if not name:
-                    name = matched["name"]
-        elif ticker and not name:
-            matched = code_to_stock.get(ticker)
-            if matched:
-                name = matched["name"]
+        # ticker 자리에 종목명/영문명이 오거나, ticker↔name 이 뒤바뀐 경우까지 유니버스로 되돌린다.
+        # 순서: ticker(코드 우선) → name(코드·종목명). 유니버스 밖 값은 손대지 않는다.
+        matched = _match_universe_stock(ticker, code_to_stock, name_lookup) or _match_universe_stock(
+            name, code_to_stock, name_lookup
+        )
+        if matched:
+            ticker = matched["ticker"]
+            name = matched["name"]
 
         p["ticker"] = ticker
         p["name"] = name

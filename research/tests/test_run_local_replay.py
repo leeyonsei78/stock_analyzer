@@ -262,6 +262,143 @@ class TestJsonExtraction(unittest.TestCase):
         self.assertEqual(norm["picks"][2]["action"], "관망")  # 과열/주의 키워드로 관망 자동 추론
 
 
+# ------------------------------------------------ 종목코드 정규화(ticker↔name, 영문 별칭)
+class TestTickerNameNormalization(unittest.TestCase):
+    """로컬 LLM이 `ticker` 자리에 종목명·영문명을 넣거나 ticker↔name 을 뒤바꿔 출력한 경우
+    `normalize_parsed_picks` 가 유니버스 50종목 코드로 되돌리는지 검증한다.
+    (실제 `local_llm_log.jsonl` 의 `status: invalid` 사례를 그대로 재현)
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.universe = rlr.t1.load_universe()
+        cls.names = {s["ticker"]: s["name"] for s in cls.universe["stocks"]}
+
+    def normalize_one(self, pick: dict, quotes: dict | None = None) -> dict:
+        obj = {"picks": [dict(pick)]}
+        out = rlr.normalize_parsed_picks(obj, self.universe, quotes or {})
+        return out["picks"][0]
+
+    def assert_normalized(self, pick: dict, ticker: str) -> None:
+        got = self.normalize_one(pick)
+        self.assertEqual(got["ticker"], ticker, f"{pick} → {got}")
+        self.assertEqual(got["name"], self.names[ticker], f"{pick} → {got}")
+
+    # (a) ticker 자리에 한글 종목명
+    def test_korean_name_in_ticker_field(self):
+        for name, ticker in (
+            ("삼성전자", "005930"),
+            ("SK하이닉스", "000660"),
+            ("카카오페이", "377300"),
+            ("SK스퀘어", "402340"),
+            ("LG전자", "066570"),
+            ("하이브", "352820"),
+            ("SK텔레콤", "017670"),
+            ("현대차", "005380"),
+            ("삼성바이오로직스", "207940"),
+        ):
+            self.assert_normalized({"ticker": name, "name": name, "action": "매수(분할)"}, ticker)
+
+    # (b) 이름 안에 섞인 6자리 코드
+    def test_code_inside_name(self):
+        for raw, ticker in (
+            ("SK텔레콤(017670)", "017670"),
+            ("삼성전자(005930)", "005930"),
+            ("LG에너지솔루션 (373220)", "373220"),
+            ("[005930] 삼성전자", "005930"),
+        ):
+            self.assert_normalized({"ticker": raw, "name": raw, "action": "관망"}, ticker)
+
+    # (c) 영문 종목명·별칭
+    def test_english_alias_in_ticker_or_name(self):
+        for raw, ticker in (
+            ("Samsung Electronics", "005930"),
+            ("Samsung Electronics Co., Ltd.", "005930"),
+            ("SK Hynix", "000660"),
+            ("Kakao Pay", "377300"),
+            ("SK Square", "402340"),
+            ("HYBE", "352820"),
+            ("Hyundai Motor", "005380"),
+            ("LG Electronics", "066570"),
+            ("LG Energy Solution", "373220"),
+            ("Samsung Biologics", "207940"),
+            ("Samsung SDI", "006400"),
+            ("POSCO Holdings", "005490"),
+            ("Kia", "000270"),
+            ("Celltrion", "068270"),
+            ("Hanwha Ocean", "042660"),
+            ("EcoPro BM", "247540"),
+            ("Krafton", "259960"),
+            ("AmorePacific", "090430"),
+            ("Rainbow Robotics", "277810"),
+            ("Hanmi Semiconductor", "042700"),
+            ("KB Financial Group", "105560"),
+            ("Shinhan Financial Group", "055550"),
+            ("Shinhan", "055550"),
+        ):
+            # ticker 자리에 영문명
+            self.assert_normalized({"ticker": raw, "name": "", "action": "매수(분할)"}, ticker)
+            # name 자리에만 영문명 (ticker 는 종목명)
+            self.assert_normalized({"ticker": self.names[ticker], "name": raw, "action": "매수(분할)"}, ticker)
+
+    # (steering) ticker↔name 이 서로 뒤바뀐 케이스
+    def test_swapped_ticker_and_name(self):
+        for ticker, name in (
+            ("카카오페이", "377300"),
+            ("POSCO홀딩스", "005490"),
+            ("LS ELECTRIC", "010120"),
+            ("크래프톤", "259960"),
+            ("삼성전자", "005930"),
+        ):
+            self.assert_normalized({"ticker": ticker, "name": name, "action": "매수(분할)"}, name)
+
+    # (d) 유니버스 밖 가짜 종목·코드는 그대로 두고 검증에서 걸러지게 유지
+    def test_unknown_values_stay_invalid(self):
+        cases = (
+            {"ticker": "096983", "name": "당"},
+            {"ticker": "당000", "name": "당000"},
+            {"ticker": "326000", "name": "당차전지"},
+            {"ticker": "", "name": "당에너지솔루션"},
+            {"ticker": "", "name": "당페이"},
+            {"ticker": "123456", "name": "없는종목"},
+        )
+        for pick in cases:
+            got = self.normalize_one({**pick, "action": "매수(분할)"})
+            self.assertEqual(got["ticker"], pick["ticker"], f"{pick} 가 임의로 바뀌면 안 된다: {got}")
+            ok, errors, _ = rlr.t1.validate_response(
+                {"picks": [got, got, got, got, got]}, {}, self.universe
+            )
+            self.assertFalse(ok, f"{pick} 는 invalid 여야 한다: {errors}")
+
+    # 실제 로그 재현: 5픽 전체가 정규화 후 정상 통과
+    def test_five_picks_normalize_to_ok(self):
+        raw = json.dumps({
+            "market_view": "테스트 시장관",
+            "picks": [
+                {"rank": 1, "ticker": "카카오페이", "name": "Kakao Pay", "action": "매수(분할)"},
+                {"rank": 2, "ticker": "SK스퀘어", "name": "402340", "action": "관망"},
+                {"rank": 3, "ticker": "삼성전자", "name": "삼성전자(005930)", "action": "매수(분할)"},
+                {"rank": 4, "ticker": "SK하이닉스", "name": "SK하이닉스", "action": "관망"},
+                {"rank": 5, "ticker": "LG에너지솔루션", "name": "LG에너지솔루션", "action": "매수(분할)"},
+            ],
+        }, ensure_ascii=False)
+        parsed, err, _ = rlr.extract_json_object("```json\n" + raw + "\n```")
+        self.assertIsNone(err)
+        normalized = rlr.normalize_parsed_picks(parsed, self.universe, {})
+        self.assertEqual(
+            [p["ticker"] for p in normalized["picks"]],
+            ["377300", "402340", "005930", "000660", "373220"],
+        )
+        ok, errors, _ = rlr.t1.validate_response(normalized, {}, self.universe)
+        self.assertTrue(ok, errors)
+
+    # 숫자만 있는 정상 코드·이미 정규화된 픽은 그대로 둔다
+    def test_already_normalized_untouched(self):
+        got = self.normalize_one({"ticker": "035420", "name": "NAVER", "action": "관망"})
+        self.assertEqual(got["ticker"], "035420")
+        self.assertEqual(got["name"], "NAVER")
+
+
 # ------------------------------------------------------------------ 스킵/필터
 class TestSkipLogic(Base):
     def test_skips_already_recorded_pair(self):
