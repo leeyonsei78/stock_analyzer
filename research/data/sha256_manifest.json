@@ -1,0 +1,21 @@
+{
+  "files": {
+    "research/data/research_log.jsonl": {
+      "sha256": "96bebdc9824068a4d391939971b9ec56c417ba9fb74ba3442d40eea5d640dc48",
+      "sealed_at_kst": "2026-12-09T16:00:00+09:00"
+    },
+    "research/data/openai_gpt54mini_log.jsonl": {
+      "sha256": "57991942df52d92146fb469d7209a97e9b58dcd7982c6303156b558436356348",
+      "sealed_at_kst": "2026-12-09T16:00:00+09:00"
+    },
+    "research/data/openai_gpt54mini_nonews_log.jsonl": {
+      "sha256": "a6ea77ee3a5a501b12e3c10e760dc12a63081502bf43013499219bd1fad58c0c",
+      "sealed_at_kst": "2026-12-09T16:00:00+09:00"
+    },
+    "research/data/snapshots/2026-12-09_1600_KR_CLOSE.json": {
+      "sha256": "2ac2481b96c1d14bb473407e77f59e1c6ca6fb893a3d0b4e9c15e7463737409f",
+      "sealed_at_kst": "2026-12-09T16:00:00+09:00"
+    }
+  },
+  "last_sealed_kst": "2026-12-09T16:00:00+09:00"
+}
