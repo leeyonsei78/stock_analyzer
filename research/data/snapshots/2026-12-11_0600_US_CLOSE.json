@@ -1,0 +1,43 @@
+{
+  "timestamp_kst": "2026-12-11T06:00:00+09:00",
+  "market": "US_CLOSE",
+  "indices": {
+    "SP500": {
+      "price": 7046.55,
+      "chg_pct": -2.9,
+      "hourly_chg_pct": -0.29
+    },
+    "NASDAQ": {
+      "price": 23334.34,
+      "chg_pct": -2.88,
+      "hourly_chg_pct": -0.24
+    },
+    "DOW": {
+      "price": 49148.41,
+      "chg_pct": -3.13,
+      "hourly_chg_pct": -0.35
+    },
+    "VIX": {
+      "price": 25.48,
+      "chg_pct": 22.91,
+      "hourly_chg_pct": -0.12
+    }
+  },
+  "quotes": {
+    "RTX": 204.7,
+    "NFLX": 59.99,
+    "ABBV": 292.94,
+    "NOC": 574.015,
+    "ADBE": 204.015,
+    "AVGO": 322.66,
+    "NVDA": 125.57,
+    "MU": 709.77,
+    "MSFT": 441.6,
+    "AAPL": 341.43,
+    "META": 649.34,
+    "TSLA": 347.87,
+    "AMD": 407.45,
+    "AMZN": 249.89,
+    "GOOGL": 271.98
+  }
+}
