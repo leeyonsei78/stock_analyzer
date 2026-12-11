@@ -1,0 +1,379 @@
+{
+  "captured_at_kst": "2026-12-11 16:01:58",
+  "indices": {
+    "KOSPI": {
+      "closePrice": "5,064.32",
+      "compareToPreviousClosePrice": "-286.77",
+      "fluctuationsRatio": "-5.36",
+      "localTradedAt": "2026-12-11T16:01:00+09:00"
+    },
+    "KOSDAQ": {
+      "closePrice": "707.88",
+      "compareToPreviousClosePrice": "-25.90",
+      "fluctuationsRatio": "-3.53",
+      "localTradedAt": "2026-12-11T16:01:00+09:00"
+    }
+  },
+  "stocks": {
+    "000270": {
+      "name": "기아",
+      "closePrice": 97400.0,
+      "fluctuationsRatio": -0.81,
+      "marketStatus": "OPEN"
+    },
+    "000660": {
+      "name": "SK하이닉스",
+      "closePrice": 1165000.0,
+      "fluctuationsRatio": -8.12,
+      "marketStatus": "OPEN"
+    },
+    "000720": {
+      "name": "현대건설",
+      "closePrice": 77600.0,
+      "fluctuationsRatio": -3.48,
+      "marketStatus": "OPEN"
+    },
+    "003230": {
+      "name": "삼양식품",
+      "closePrice": 1219000.0,
+      "fluctuationsRatio": -2.32,
+      "marketStatus": "OPEN"
+    },
+    "005380": {
+      "name": "현대차",
+      "closePrice": 271500.0,
+      "fluctuationsRatio": -2.34,
+      "marketStatus": "OPEN"
+    },
+    "005490": {
+      "name": "POSCO홀딩스",
+      "closePrice": 278500.0,
+      "fluctuationsRatio": -2.62,
+      "marketStatus": "OPEN"
+    },
+    "005830": {
+      "name": "DB손해보험",
+      "closePrice": 162500.0,
+      "fluctuationsRatio": -4.07,
+      "marketStatus": "OPEN"
+    },
+    "005880": {
+      "name": "대한해운",
+      "closePrice": 2045.0,
+      "fluctuationsRatio": -4.66,
+      "marketStatus": "OPEN"
+    },
+    "005930": {
+      "name": "삼성전자",
+      "closePrice": 175900.0,
+      "fluctuationsRatio": -5.89,
+      "marketStatus": "OPEN"
+    },
+    "006400": {
+      "name": "삼성SDI",
+      "closePrice": 453500.0,
+      "fluctuationsRatio": -4.12,
+      "marketStatus": "OPEN"
+    },
+    "006800": {
+      "name": "미래에셋증권",
+      "closePrice": 24450.0,
+      "fluctuationsRatio": -6.32,
+      "marketStatus": "OPEN"
+    },
+    "007660": {
+      "name": "이수페타시스",
+      "closePrice": 74400.0,
+      "fluctuationsRatio": -7.58,
+      "marketStatus": "OPEN"
+    },
+    "009150": {
+      "name": "삼성전기",
+      "closePrice": 895000.0,
+      "fluctuationsRatio": -8.21,
+      "marketStatus": "OPEN"
+    },
+    "009540": {
+      "name": "HD한국조선해양",
+      "closePrice": 252500.0,
+      "fluctuationsRatio": -0.39,
+      "marketStatus": "OPEN"
+    },
+    "010120": {
+      "name": "LS ELECTRIC",
+      "closePrice": 142900.0,
+      "fluctuationsRatio": -6.91,
+      "marketStatus": "OPEN"
+    },
+    "010130": {
+      "name": "고려아연",
+      "closePrice": 960000.0,
+      "fluctuationsRatio": -3.42,
+      "marketStatus": "OPEN"
+    },
+    "010950": {
+      "name": "S-Oil",
+      "closePrice": 99100.0,
+      "fluctuationsRatio": -4.07,
+      "marketStatus": "OPEN"
+    },
+    "011070": {
+      "name": "LG이노텍",
+      "closePrice": 318500.0,
+      "fluctuationsRatio": -4.21,
+      "marketStatus": "OPEN"
+    },
+    "012330": {
+      "name": "현대모비스",
+      "closePrice": 375500.0,
+      "fluctuationsRatio": -1.7,
+      "marketStatus": "OPEN"
+    },
+    "012450": {
+      "name": "한화에어로스페이스",
+      "closePrice": 700000.0,
+      "fluctuationsRatio": -3.05,
+      "marketStatus": "OPEN"
+    },
+    "017670": {
+      "name": "SK텔레콤",
+      "closePrice": 71500.0,
+      "fluctuationsRatio": -2.59,
+      "marketStatus": "OPEN"
+    },
+    "028260": {
+      "name": "삼성물산",
+      "closePrice": 298500.0,
+      "fluctuationsRatio": -4.02,
+      "marketStatus": "OPEN"
+    },
+    "030200": {
+      "name": "KT",
+      "closePrice": 45300.0,
+      "fluctuationsRatio": -1.09,
+      "marketStatus": "OPEN"
+    },
+    "032830": {
+      "name": "삼성생명",
+      "closePrice": 261000.0,
+      "fluctuationsRatio": -6.95,
+      "marketStatus": "OPEN"
+    },
+    "033780": {
+      "name": "KT&G",
+      "closePrice": 166200.0,
+      "fluctuationsRatio": -0.95,
+      "marketStatus": "OPEN"
+    },
+    "034020": {
+      "name": "두산에너빌리티",
+      "closePrice": 47950.0,
+      "fluctuationsRatio": -4.0,
+      "marketStatus": "OPEN"
+    },
+    "035420": {
+      "name": "NAVER",
+      "closePrice": 159600.0,
+      "fluctuationsRatio": -2.98,
+      "marketStatus": "OPEN"
+    },
+    "035720": {
+      "name": "카카오",
+      "closePrice": 30350.0,
+      "fluctuationsRatio": -5.16,
+      "marketStatus": "OPEN"
+    },
+    "041190": {
+      "name": "우리기술투자",
+      "closePrice": 3930.0,
+      "fluctuationsRatio": -4.96,
+      "marketStatus": "OPEN"
+    },
+    "042660": {
+      "name": "한화오션",
+      "closePrice": 50400.0,
+      "fluctuationsRatio": -4.18,
+      "marketStatus": "OPEN"
+    },
+    "042700": {
+      "name": "한미반도체",
+      "closePrice": 159100.0,
+      "fluctuationsRatio": -6.63,
+      "marketStatus": "OPEN"
+    },
+    "047050": {
+      "name": "포스코인터내셔널",
+      "closePrice": 54200.0,
+      "fluctuationsRatio": -1.99,
+      "marketStatus": "OPEN"
+    },
+    "051910": {
+      "name": "LG화학",
+      "closePrice": 246000.0,
+      "fluctuationsRatio": -5.38,
+      "marketStatus": "OPEN"
+    },
+    "055550": {
+      "name": "신한지주",
+      "closePrice": 85900.0,
+      "fluctuationsRatio": -6.12,
+      "marketStatus": "OPEN"
+    },
+    "058470": {
+      "name": "리노공업",
+      "closePrice": 50600.0,
+      "fluctuationsRatio": -6.47,
+      "marketStatus": "OPEN"
+    },
+    "064350": {
+      "name": "현대로템",
+      "closePrice": 67800.0,
+      "fluctuationsRatio": -0.73,
+      "marketStatus": "OPEN"
+    },
+    "066570": {
+      "name": "LG전자",
+      "closePrice": 145700.0,
+      "fluctuationsRatio": -6.0,
+      "marketStatus": "OPEN"
+    },
+    "068270": {
+      "name": "셀트리온",
+      "closePrice": 218000.0,
+      "fluctuationsRatio": -1.13,
+      "marketStatus": "OPEN"
+    },
+    "079550": {
+      "name": "LIG디펜스앤에어로스페이스",
+      "closePrice": 415000.0,
+      "fluctuationsRatio": -2.7,
+      "marketStatus": "OPEN"
+    },
+    "086790": {
+      "name": "하나금융지주",
+      "closePrice": 114000.0,
+      "fluctuationsRatio": -9.16,
+      "marketStatus": "OPEN"
+    },
+    "090430": {
+      "name": "아모레퍼시픽",
+      "closePrice": 142400.0,
+      "fluctuationsRatio": -1.79,
+      "marketStatus": "OPEN"
+    },
+    "096770": {
+      "name": "SK이노베이션",
+      "closePrice": 94800.0,
+      "fluctuationsRatio": -4.05,
+      "marketStatus": "OPEN"
+    },
+    "097950": {
+      "name": "CJ제일제당",
+      "closePrice": 188400.0,
+      "fluctuationsRatio": -1.31,
+      "marketStatus": "OPEN"
+    },
+    "105560": {
+      "name": "KB금융",
+      "closePrice": 145100.0,
+      "fluctuationsRatio": -5.29,
+      "marketStatus": "OPEN"
+    },
+    "108490": {
+      "name": "로보티즈",
+      "closePrice": 289000.0,
+      "fluctuationsRatio": 2.48,
+      "marketStatus": "OPEN"
+    },
+    "132030": {
+      "name": "KODEX 골드선물(H)",
+      "closePrice": 20325.0,
+      "fluctuationsRatio": -3.31,
+      "marketStatus": "CLOSE"
+    },
+    "138040": {
+      "name": "메리츠금융지주",
+      "closePrice": 123500.0,
+      "fluctuationsRatio": -2.45,
+      "marketStatus": "OPEN"
+    },
+    "196170": {
+      "name": "알테오젠",
+      "closePrice": 168800.0,
+      "fluctuationsRatio": -6.27,
+      "marketStatus": "OPEN"
+    },
+    "207940": {
+      "name": "삼성바이오로직스",
+      "closePrice": 1446000.0,
+      "fluctuationsRatio": -0.96,
+      "marketStatus": "OPEN"
+    },
+    "247540": {
+      "name": "에코프로비엠",
+      "closePrice": 93600.0,
+      "fluctuationsRatio": -5.45,
+      "marketStatus": "OPEN"
+    },
+    "259960": {
+      "name": "크래프톤",
+      "closePrice": 198700.0,
+      "fluctuationsRatio": -1.39,
+      "marketStatus": "OPEN"
+    },
+    "267260": {
+      "name": "HD현대일렉트릭",
+      "closePrice": 512000.0,
+      "fluctuationsRatio": -3.94,
+      "marketStatus": "OPEN"
+    },
+    "277810": {
+      "name": "레인보우로보틱스",
+      "closePrice": 551000.0,
+      "fluctuationsRatio": 0.18,
+      "marketStatus": "OPEN"
+    },
+    "298040": {
+      "name": "효성중공업",
+      "closePrice": 2080000.0,
+      "fluctuationsRatio": -6.26,
+      "marketStatus": "OPEN"
+    },
+    "329180": {
+      "name": "HD현대중공업",
+      "closePrice": 259000.0,
+      "fluctuationsRatio": -2.26,
+      "marketStatus": "OPEN"
+    },
+    "352820": {
+      "name": "하이브",
+      "closePrice": 176000.0,
+      "fluctuationsRatio": -0.68,
+      "marketStatus": "OPEN"
+    },
+    "373220": {
+      "name": "LG에너지솔루션",
+      "closePrice": 332000.0,
+      "fluctuationsRatio": -2.35,
+      "marketStatus": "OPEN"
+    },
+    "377300": {
+      "name": "카카오페이",
+      "closePrice": 34300.0,
+      "fluctuationsRatio": -4.59,
+      "marketStatus": "OPEN"
+    },
+    "402340": {
+      "name": "SK스퀘어",
+      "closePrice": 683000.0,
+      "fluctuationsRatio": -8.2,
+      "marketStatus": "OPEN"
+    },
+    "443060": {
+      "name": "HD현대마린솔루션",
+      "closePrice": 193700.0,
+      "fluctuationsRatio": 0.94,
+      "marketStatus": "OPEN"
+    }
+  }
+}
