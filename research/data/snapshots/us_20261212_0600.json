@@ -1,0 +1,47 @@
+{
+  "timestamp_kst": "2026-12-12T06:00:00+09:00",
+  "market": "US_REGULAR",
+  "indices": {
+    "^GSPC": {
+      "price": 7066.03,
+      "prev_close": 7046.57,
+      "day_pct": 0.28
+    },
+    "^IXIC": {
+      "price": 23587.96,
+      "prev_close": 23334.34,
+      "day_pct": 1.09
+    },
+    "^DJI": {
+      "price": 48992.99,
+      "prev_close": 49148.59,
+      "day_pct": -0.32
+    },
+    "^VIX": {
+      "price": 23.45,
+      "prev_close": 26.23,
+      "day_pct": -10.6
+    }
+  },
+  "quotes": {
+    "NVDA": 127.53,
+    "AMD": 420.28,
+    "NFLX": 61.89,
+    "CSCO": 117.58,
+    "CRM": 164.59,
+    "AVGO": 350.8,
+    "MSFT": 439.91,
+    "AAPL": 338.65,
+    "GOOGL": 268.85,
+    "META": 687.34,
+    "AMZN": 252.39,
+    "TSLA": 349.17,
+    "MU": 756.75,
+    "LLY": 1374.24,
+    "ABBV": 290.77,
+    "PANW": 439.82,
+    "ISRG": 402.67,
+    "RTX": 206.11,
+    "XOM": 152.53
+  }
+}

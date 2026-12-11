@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-11T16:03:24+09:00",
+  "generated_at_kst": "2026-12-12T06:01:39+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "40a8c22c8bd97fdbcfe5cdc2e46324a029cc236e",
+  "git_head_at_generation": "3e345206661cb286fc3adc402e20c134da92b562",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "checks": {
@@ -26,8 +26,8 @@
       "status": "ok",
       "states": {
         "research/data/research_log.jsonl": "append_only_ok",
-        "research/data/openai_gpt54mini_log.jsonl": "append_only_ok",
-        "research/data/openai_gpt54mini_nonews_log.jsonl": "append_only_ok",
+        "research/data/openai_gpt54mini_log.jsonl": "unchanged",
+        "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
         "research/data/local_llm_log.jsonl": "unchanged",
         "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
@@ -35,7 +35,7 @@
     },
     "snapshots_valid": {
       "ok": false,
-      "errors": 6
+      "errors": 7
     }
   },
   "files": [
@@ -43,24 +43,24 @@
       "path": "research/data/research_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 315865,
-      "records": 106,
+      "bytes": 322754,
+      "records": 109,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T08:00:00+09:00",
-      "last_timestamp_kst": "2026-12-11T16:00:00+09:00",
+      "last_timestamp_kst": "2026-12-12T06:00:00+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "f83d02b02c0f00b7023bcd616f2aaa452d0e58f4ba949452c061b8aefe151444",
-      "prefix_sha256": "5764daf6a52d84ab890fdc2fa1f90cf694949ea730b194d87057e84e3ee5a415",
-      "last_record_sha256": "4a7b53895d544a94f128b358f3091ae9c3ac66cec222af6455e3250a5a8f67ef",
+      "sha256": "e3764c616f0b103d8d7f5c745b6992965fb5a2d2522066909d6d81228df0e613",
+      "prefix_sha256": "cf52dec4654a458c87aa7e503b7ded4d15c958a2e7f5624b43a2e33082fa213c",
+      "last_record_sha256": "3daa8160300454370a5ca12fd7a21d5e62fc7012686d43f754dcddbc712af968",
       "append_only": {
         "status": "append_only_ok",
-        "detail": "기존 97건 접두 해시 일치 → 기존 레코드 불변, 9건 추가"
+        "detail": "기존 106건 접두 해시 일치 → 기존 레코드 불변, 3건 추가"
       },
       "ok": true
     },
@@ -84,8 +84,8 @@
       "prefix_sha256": "7cbdcf0151e54f26a8973db3e2bca1808be4146bf14bb0cca529b266df94b0c4",
       "last_record_sha256": "67f8d3669af94c8914f3611287490efb44707717f554bda6118f8896187c767f",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 68건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -109,8 +109,8 @@
       "prefix_sha256": "cb73f9ebda1644f962d72db6bd4919e87b922f486ab0b0b7a6b4eed609af65f9",
       "last_record_sha256": "d790bbd16fc597170d7a0c131f9366ba9517265e6ae16f8a8404e372b23f28ba",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 53건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -268,6 +268,15 @@
           "market",
           "quotes"
         ]
+      },
+      {
+        "path": "research/data/snapshots/us_20261212_0600.json",
+        "bytes": 874,
+        "sha256": "df50a558dbfb9c23e21f115837ea0958b20cb6669f6213f91918366fe767398d",
+        "missing_keys": [
+          "snapshot_id",
+          "captured_at_kst"
+        ]
       }
     ],
     "errors": [
@@ -276,7 +285,8 @@
       "research/data/snapshots/2026-12-10_0600_US_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
       "research/data/snapshots/2026-12-10_1600_KR_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
       "research/data/snapshots/2026-12-11_0600_US_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/kr_20261211_1600.json: 필수 키 누락 snapshot_id, market, quotes"
+      "research/data/snapshots/kr_20261211_1600.json: 필수 키 누락 snapshot_id, market, quotes",
+      "research/data/snapshots/us_20261212_0600.json: 필수 키 누락 snapshot_id, captured_at_kst"
     ],
     "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KRX|US|KRX_PREMARKET|US_CLOSE}.json"
   },
@@ -290,9 +300,9 @@
       "ret_source": "기준가·현재가가 모두 있으면 가격에서 재계산, 없으면 기록된 등락률 사용",
       "opinion_fallback": "종목 레코드에 의견이 없으면 1시간 전 원본 픽 레코드에서 의견 조회"
     },
-    "blocks_scanned": 78,
+    "blocks_scanned": 80,
     "records_track_b_matches_a": 15,
-    "records_with_1h": 65,
+    "records_with_1h": 67,
     "excluded_arm_blocks": 10,
     "by_label": {
       "track_a": {
@@ -336,8 +346,8 @@
         "last_timestamp_kst": "2026-12-11T16:00:00+09:00"
       },
       "polly_ab": {
-        "items": 155,
-        "returns_observed": 155,
+        "items": 165,
+        "returns_observed": 165,
         "returns_recomputed_from_prices": 95,
         "direction_denominator": 155,
         "direction_hits": 71,
@@ -348,12 +358,12 @@
         "hold_items": 50,
         "hold_defense_hits": 26,
         "hold_defense_rate_pct": 52.0,
-        "avg_return_pct": 0.0045,
+        "avg_return_pct": -0.0064,
         "avg_return_portfolio_pct": -0.0386,
-        "unresolved_opinion_items": 0,
-        "blocks": 31,
+        "unresolved_opinion_items": 10,
+        "blocks": 33,
         "first_timestamp_kst": "2026-12-02T05:00:00+09:00",
-        "last_timestamp_kst": "2026-12-11T06:00:00+09:00"
+        "last_timestamp_kst": "2026-12-12T06:00:00+09:00"
       }
     },
     "by_membership": {
@@ -375,8 +385,8 @@
         "unresolved_opinion_items": 12
       },
       "off_universe": {
-        "items": 139,
-        "returns_observed": 139,
+        "items": 149,
+        "returns_observed": 149,
         "returns_recomputed_from_prices": 68,
         "direction_denominator": 136,
         "direction_hits": 62,
@@ -387,15 +397,15 @@
         "hold_items": 38,
         "hold_defense_hits": 20,
         "hold_defense_rate_pct": 52.6,
-        "avg_return_pct": -0.0232,
+        "avg_return_pct": -0.0334,
         "avg_return_portfolio_pct": -0.038,
-        "unresolved_opinion_items": 3
+        "unresolved_opinion_items": 13
       }
     },
     "price_vs_logged_mismatch": []
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-11T06:02:29+09:00"
+    "generated_at_kst": "2026-12-11T16:03:24+09:00"
   }
 }
