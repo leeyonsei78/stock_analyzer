@@ -6,7 +6,7 @@ cd /d "%~dp0"
 rem ==============================================================
 rem  stock_analyzer : one-click local LLM replay (Arm 1-L)
 rem
-rem  Runs the whole daily local replay in one go:
+rem  Runs the whole local replay in one go (scheduled weekly, Sat 07:00):
 rem    [1/3] git pull --rebase        get the newest Arm 1 snapshots
 rem    [2/3] Arm 1-L, news included   --json-schema
 rem    [3/3] Arm 1-L, news excluded   --json-schema --no-news

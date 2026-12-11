@@ -3,7 +3,8 @@
 #   실행 내용: [1/3] git pull --rebase
 #              [2/3] 로컬 LLM 재주입 (뉴스 포함)  --model qwen2.5:14b --json-schema
 #              [3/3] 로컬 LLM 재주입 (뉴스 제외)  --model qwen2.5:14b --json-schema --no-news
-#   매일 18:00 실행, 18시를 놓쳤으면 PC 를 켜자마자 한 번 실행합니다 (StartWhenAvailable).
+#   매주 토요일 07:00 실행, 토요일 아침을 놓쳤으면 PC 를 켜자마자 한 번 실행합니다 (StartWhenAvailable).
+#   한 주(월~금)치 스냅샷을 모아 일괄 재주입하므로 제한 시간은 10시간입니다.
 $ErrorActionPreference = "Stop"
 
 $TaskName  = "StockAnalyzer_LocalLLM"
@@ -38,16 +39,17 @@ $ActionParams = @{
 }
 
 $TriggerParams = @{
-    Daily = $true
-    At    = "18:00"
+    Weekly     = $true
+    DaysOfWeek = "Saturday"
+    At         = "07:00"
 }
 
-# 뉴스 포함/제외 두 번을 연속으로 돌리므로 넉넉히 4시간
+# 한 주(월~금)치 60~80건 이상을 뉴스 포함/제외 두 번 연속으로 돌리므로 넉넉히 10시간
 $SettingsParams = @{
     StartWhenAvailable         = $true
     AllowStartIfOnBatteries    = $true
     DontStopIfGoingOnBatteries = $true
-    ExecutionTimeLimit         = (New-TimeSpan -Hours 4)
+    ExecutionTimeLimit         = (New-TimeSpan -Hours 10)
 }
 
 $RegisterParams = @{
@@ -55,7 +57,7 @@ $RegisterParams = @{
     Action      = (New-ScheduledTaskAction @ActionParams)
     Trigger     = (New-ScheduledTaskTrigger @TriggerParams)
     Settings    = (New-ScheduledTaskSettingsSet @SettingsParams)
-    Description = "매일 18시 run_local_all.bat --nopause 실행: git pull + 로컬 LLM 재주입(뉴스 포함/제외) + GitHub 푸시"
+    Description = "매주 토요일 07:00 run_local_all.bat --nopause 실행: git pull + 한 주치 로컬 LLM 재주입(뉴스 포함/제외) + GitHub 푸시 (놓치면 PC 켤 때 실행, 제한 10시간)"
     Force       = $true
 }
 
@@ -71,8 +73,8 @@ Write-Host "  - 실행 파일 : $RunnerBat"
 Write-Host "  - 실행 명령 : cmd.exe $TaskArgument"
 Write-Host "  - 작업 폴더 : $RepoRoot"
 Write-Host "  - 실행 내용 : git pull --rebase -> 뉴스 포함 재주입 -> 뉴스 제외 재주입 -> git push"
-Write-Host "  - 실행 조건 : 매일 18:00 (18시 이후에 PC 를 켜면 켜자마자 자동 실행)"
-Write-Host "  - 제한 시간 : 4시간"
+Write-Host "  - 실행 조건 : 매주 토요일 07:00 (놓치면 PC 를 켤 때 자동 실행)"
+Write-Host "  - 제한 시간 : 10시간"
 if ($PyCmd) {
     Write-Host "  - Python    : $($PyCmd.Source)"
 } else {

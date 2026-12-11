@@ -1,6 +1,6 @@
 # 집 PC 로컬 LLM 재주입 가이드 (Arm 1-L)
 
-매일 저녁, 그날 낮에 쌓인 `gpt-5.4-mini` 스냅샷(당시 실제 전송한 프롬프트 원문)을 집 PC의 로컬 LLM에
+그날 낮에 쌓인 `gpt-5.4-mini` 스냅샷(당시 실제 전송한 프롬프트 원문)을 집 PC의 로컬 LLM에
 **그대로 다시 넣어** 결과를 누적 기록합니다. 새로 시세를 수집하지 않으므로 미래 정보가 섞일 수 없고
 (look-ahead bias 0), 두 모델이 **완전히 같은 입력**을 받은 상태에서 비교됩니다.
 
@@ -85,7 +85,7 @@ python research/run_local_replay.py --limit 1
 
 ---
 
-## 2. 매일 저녁 명령어 한 줄
+## 2. 실행 명령어 한 줄 (수동)
 
 저장소 폴더에서:
 ```powershell
@@ -115,6 +115,7 @@ python research/run_local_replay.py --model exaone3.5:7.8b --git-push
 | 첫 모델 로딩 | 1~3분 |
 | 1건(프롬프트 5천 토큰 + 출력 700토큰) | 5~10분 |
 | 하루치 4~6건 | 30~60분 |
+| 한 주치 40~50건 일괄(토요일, 두 팔 합쳐 80~100건) | 기록된 실측 중간값 3분/건 → 4~5시간 |
 
 - Ollama는 모델을 메모리에 5분간 유지합니다. 연속 실행이면 두 번째부터 빠릅니다.
   더 오래 유지하려면 `setx OLLAMA_KEEP_ALIVE 30m` 후 Ollama 재시작.
@@ -146,13 +147,17 @@ python research/run_local_replay.py --model exaone3.5:7.8b --git-push
 - 사람이 직접 돌릴 때: `run_local_all.bat` 더블클릭 (끝나고 창이 멈춰 결과를 볼 수 있음)
 - 작업 스케줄러가 돌릴 때: `run_local_all.bat --nopause`
 
-매일 18:00 자동 등록(작업 이름 `StockAnalyzer_LocalLLM`):
+매주 **토요일 07:00** 자동 등록(작업 이름 `StockAnalyzer_LocalLLM`):
 ```powershell
 git pull
 research\setup_auto_task.bat
 ```
 `research/setup_auto_task.ps1` 이 `cmd.exe /c "…\run_local_all.bat" --nopause` 를 실행하는 작업을
-등록합니다. 18시를 놓쳤으면 PC 를 켜자마자 한 번 실행하고, 제한 시간은 두 팔을 합쳐 4시간입니다.
+등록합니다. 그 주(월~금)에 쌓인 스냅샷을 한 번에 모아 돌리므로 제한 시간은 두 팔을 합쳐 **10시간**입니다
+(실측 14B 1건 2~5분 기준 한 주치 80~100건이 4~5시간 — 재시도·오류건까지 넉넉).
+토요일 아침을 놓쳤으면 PC 를 켤 때(`StartWhenAvailable`) 자동으로 한 번 실행하고,
+토요일에 다 못 끝냈으면 일요일에 `run_local_all.bat` 을 직접 실행하세요 — 이미 기록된 건은 건너뛰고
+남은 것만 이어서 돕니다.
 이미 같은 이름의 작업이 있으면 새 설정으로 덮어씁니다(`-Force`).
 
 ---

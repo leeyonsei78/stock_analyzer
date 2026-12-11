@@ -13,7 +13,7 @@
 - `prompts/` — 실험에 적용된 규칙/프롬프트 버전 스냅샷 (`v2-alpha-filter.md` 등)
 - `run_openai_experiment.py` — **Arm 1(`gpt-5.4-mini`) 1회 실행 스크립트** (표준 라이브러리만 사용)
 - `run_local_replay.py` — **Arm 1-L(집 PC 로컬 LLM) 스냅샷 재주입 스크립트** (표준 라이브러리만 사용)
-- `LOCAL_REPLAY_GUIDE.md` — 집 PC 최초 1회 준비 + 매일 저녁 한 줄 실행 안내
+- `LOCAL_REPLAY_GUIDE.md` — 집 PC 최초 1회 준비 + 수동 한 줄 실행, 토요일 07:00 자동 등록 안내
 - `workflows/openai_experiment.yml` — Arm 1 자동 실행 워크플로 **템플릿**(사용자가 `.github/workflows/`로 복사)
 - `tests/` — 오프라인 단위 테스트(네트워크 불필요, mock OpenAI 서버 사용)
 - `universe_50.json` — Track B 고정 50종목 풀(2026-12-01 `watchlist_20.json`에서 확장, `stock-monitor`의 `monitor.watchlist`와 동일)
@@ -80,7 +80,8 @@ ollama pull qwen2.5:14b
 python research/run_local_replay.py --list-models
 python research/run_local_replay.py --limit 1
 
-# 매일 저녁 한 줄 (미실행 스냅샷만 자동 실행 + 커밋·푸시)
+# 한 번에 돌리기 (미실행 스냅샷만 자동 실행 + 커밋·푸시)
+#  자동 등록은 매주 토요일 07:00, 한 주치를 모아 일괄 실행
 python research/run_local_replay.py --git-push
 
 # 확인용
