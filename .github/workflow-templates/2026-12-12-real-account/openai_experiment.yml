@@ -72,6 +72,10 @@ jobs:
           #   · V2(12/14~)부터 이 값이 프롬프트·로그에 포함됩니다.
           KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+          # (선택) stock-monitor와 같은 Supabase 토큰 캐시를 재사용하면 KIS 토큰을 매시간 새로
+          # 발급하지 않는다(토큰 발급 시 KIS 알림톡이 발송됨). 없으면 발급으로 폴백 — 실험엔 지장 없음.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "${DRY_RUN}" = "true" ]; then

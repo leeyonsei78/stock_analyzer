@@ -18,8 +18,15 @@ Pickle의 GitHub App에는 워크플로 파일(`.github/workflows/`) 쓰기 권�
 +          # 2026-12-12: 장중 외인·기관 수급 가집계(TR HHPTJ04160200, 실계좌 조회 전용)
 +          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
 +          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
++          # (선택) stock-monitor와 같은 Supabase 토큰 캐시 재사용 — 없으면 발급으로 폴백
++          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
++          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
            DRY_RUN: ${{ inputs.dry_run }}
 ```
+
+> `SUPABASE_URL`/`SUPABASE_KEY`를 이 저장소 Secrets에도 넣어 두면 `stock-monitor`가 이미 발급한
+> KIS 토큰을 그대로 재사용해 **매시간 새 토큰 발급(=KIS 알림톡 발송)을 피할 수 있습니다.**
+> 없어도 실험은 정상 동작합니다(토큰 발급으로 자동 폴백).
 
 (부가: artifact 목록에 `last_payload_nonews.json` 추가 — 뉴스 제외 arm의 dry-run 결과도 함께 보관)
 
