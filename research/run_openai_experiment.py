@@ -3,10 +3,12 @@
 
 무엇을 하는가
   1) `universe_50.json`(Track B 고정 50종목)과 KOSPI/KOSDAQ 지수를 네이버 증권 API로 수집
-  2) 네이버 종목 뉴스 + RSS(한국경제 증권/연합뉴스 경제)에서 당일 증시 헤드라인 수집
-  3) `prompts/v2-alpha-filter.md`(동결 규칙)를 그대로 포함한 고정 프롬프트 조립
-  4) OpenAI Chat Completions(`model="gpt-5.4-mini"`, `response_format={"type": "json_object"}`) 1회 호출
-  5) 응답 원문·파라미터·입력 요약을 `data/openai_gpt54mini_log.jsonl`에 1줄 append
+  2) 장중 외국인·기관 **추정가집계**(KIS 실계좌 TR HHPTJ04160200, 잠정치)를 같은 50종목에 대해 수집
+     — `stock-monitor`(전통 퀀트)와 **동일한 정보 조건**을 맞추기 위함(2026-12-12, 사용자 합의 "안 B")
+  3) 네이버 종목 뉴스 + RSS(한국경제 증권/연합뉴스 경제)에서 당일 증시 헤드라인 수집
+  4) `prompts/v2-alpha-filter.md`(동결 규칙)를 그대로 포함한 고정 프롬프트 조립
+  5) OpenAI Chat Completions(`model="gpt-5.4-mini"`, `response_format={"type": "json_object"}`) 1회 호출
+  6) 응답 원문·파라미터·입력 요약을 `data/openai_gpt54mini_log.jsonl`에 1줄 append
 
 재현성 원칙
   - 모델 ID(`MODEL_ID`)·temperature(0.0)·seed(42)·프롬프트는 코드/파일에 고정되어 있고 CLI로 바꿀 수 없다.
@@ -22,6 +24,17 @@
   OPENAI_API_KEY=sk-... python research/run_openai_experiment.py
   python research/run_openai_experiment.py --fixture tests/fixtures/market_snapshot_sample.json
   python research/run_openai_experiment.py --log-path /tmp/log.jsonl --fixture ...
+  python research/run_openai_experiment.py --no-supply         # 가집계 빠진 V1 조건 재현/ablation
+  python research/run_openai_experiment.py --force-supply --dry-run   # 장외에도 가집계 조회 점검
+
+수급 가집계 입력 (2026-12-12 추가)
+  · 장중(평일 08:30~15:31 KST)에만 실제 조회한다. 주말/장외/키없음/API실패는 `available=False`로
+    내려가고 프롬프트에는 "가집계 미제공" 한 줄이 들어간다 — 실험은 중단되지 않는다.
+  · 환경변수: KIS_APP_KEY / KIS_APP_SECRET (GitHub Secrets). 토큰은 24시간 유효·1분당 1회 발급이라
+    로컬은 `research/data/.kis_token_cache.json`(git 미추적)에, CI는 가능하면 재사용한다.
+  · 로그에 `experiment_phase`(v1_confirmed_only / v2_provisional_supply), `supply_data_included`,
+    `supply_coverage`, `supply_slot`, `supply`(종목별 가집계) 필드가 남아 V1/V2 표본을 바로 나눌 수 있다.
+  · `--no-news`(순수 수치 조건)에도 가집계는 수치 데이터라 포함한다. 가집계까지 빼려면 `--no-supply`를 준다.
 
 종료 코드
   0  정상(dry-run 포함) — 로그 append 또는 preview 저장 완료
@@ -45,8 +58,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+# 장중 외인·기관 가집계 수집 모듈(같은 폴더) — 표준 라이브러리만 사용
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import supply_kis  # noqa: E402
 
 # ---------------------------------------------------------------- 고정 상수 (동결)
 MODEL_ID = "gpt-5.4-mini"          # Treatment 1 모델 ID — 변경 금지(동결)
@@ -54,6 +72,14 @@ TEMPERATURE = 0.0                  # 결정론 고정 — 변경 금지(동결)
 SEED = 42                          # 결정론 고정(지원 시 전송, 미지원이면 로그에 명시하고 생략)
 MAX_OUTPUT_TOKENS = 2000
 PROMPT_VERSION = "v2-alpha-filter"
+# 프롬프트 **템플릿**(궁금증: 규칙 파일 v2-alpha-filter.md 는 동결 유지) 버전 — 2026-12-12
+# 장중 수급 가집계 섹션을 추가하며 올렸다. V1(12/01~12/12, 가집계 없음)과 V2(12/14~)의 기록을
+# 사후에 구분하기 위한 식별자이며, 규칙 스냅샷 자체는 바꾸지 않았다(공정성 유지).
+PROMPT_TEMPLATE_VERSION = "v2.1-provisional-supply"
+# 장중 수급 가집계가 입력 조건에 포함되는 첫 실험 구간(V2) — stock-monitor의 V2와 동일 경계
+SUPPLY_FEATURE_START = date(2026, 12, 14)
+PHASE_V1 = "v1_confirmed_only"
+PHASE_V2 = "v2_provisional_supply"
 EXPERIMENT_ARM = "T1-LLM-Fixed-API"
 TRACK = "B-Fixed50"
 TOP_N = 5
@@ -99,6 +125,15 @@ def kst_now() -> datetime:
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def experiment_phase(now: datetime) -> str:
+    """실험 구간 태그 — V2(12/14~, 장중 가집계 포함) / V1(그 이전).
+
+    수집 실패로 `supply_data_included=False`가 되더라도 구간 태그는 날짜로 고정한다.
+    ("구간은 V2인데 그날은 가집계가 비어 있었다"를 로그에서 분리해 볼 수 있어야 한다.)
+    """
+    return PHASE_V2 if now.date() >= SUPPLY_FEATURE_START else PHASE_V1
 
 
 def sha256_file(path: Path) -> str:
@@ -324,7 +359,8 @@ SYSTEM_PROMPT_TEMPLATE = """당신은 한국 주식 리서치 실험의 '고정 
 당신의 역할은 KOSPI/KOSDAQ 5종목의 1시간 단위 추천이며, 다른 어떤 정보도 쓰지 않습니다.
 
 [입력 사용 범위]
-- 아래 '규칙 스냅샷'과 사용자 메시지의 '시장 스냅샷'(고정 50종목 시세·지수·당일 뉴스 헤드라인)만 근거로 판단합니다.
+- 아래 '규칙 스냅샷'과 사용자 메시지의 '시장 스냅샷'(고정 50종목 시세·지수·당일 뉴스 헤드라인·장중 외국인/기관 수급 가집계)만 근거로 판단합니다.
+- '수급 가집계'는 증권사가 장중에 집계한 **잠정치**입니다. 확정치가 아니므로 단독 근거로 쓰지 말고, 시세·거래량과 함께 보조 근거로만 쓰세요. 제공되지 않은 경우(장외·조회 실패)에는 이 항목을 지어내지 마세요.
 - 웹 검색·실시간 추가 조회·기억에 의한 시세 추정은 금지입니다. 스냅샷에 없는 종목·수치는 만들지 않습니다.
 
 [하드 제약]
@@ -354,13 +390,16 @@ USER_PROMPT_TEMPLATE = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버�
 ## 고정 유니버스 시세 (종목코드 오름차순 — 프롬프트 결정성 고정)
 {quotes_block}
 
+## 장중 외국인·기관 수급 가집계 (KIS 추정, 잠정치 — {supply_slot})
+{supply_block}
+
 ## 당일 증시 뉴스 헤드라인 (최신 {news_count}건)
 {news_block}
 
 ## 요청
 위 스냅샷만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
 - 오늘 시장에서 실제로 매수 우위로 볼 만한 종목을 우선 고르되, 규칙 스냅샷의 추격매수 필터·오전 과열 방어 규칙을 적용하세요.
-- 시세는 {as_of} 시점 네이버 증권 값입니다.
+- 시세는 {as_of} 시점 네이버 증권 값이고, 수급 가집계는 같은 시점 무렵의 잠정치입니다(확정치 아님).
 """
 
 USER_PROMPT_TEMPLATE_NO_NEWS = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버스 = Track B 고정 {count}종목 (순수 수치 데이터 조건)
@@ -371,11 +410,42 @@ USER_PROMPT_TEMPLATE_NO_NEWS = """[시장 스냅샷] as_of = {as_of} (KST) / 유
 ## 고정 유니버스 시세 (종목코드 오름차순 — 프롬프트 결정성 고정)
 {quotes_block}
 
+## 장중 외국인·기관 수급 가집계 (KIS 추정, 잠정치 — {supply_slot})
+{supply_block}
+
 ## 요청
-위 스냅샷(지수 및 고정 유니버스 시세)만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
+위 스냅샷(지수·고정 유니버스 시세·장중 수급 가집계)만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
 - 오늘 시장에서 실제로 매수 우위로 볼 만한 종목을 우선 고르되, 규칙 스냅샷의 추격매수 필터·오전 과열 방어 규칙을 적용하세요.
-- 시세는 {as_of} 시점 네이버 증권 값입니다.
+- 시세는 {as_of} 시점 네이버 증권 값이고, 수급 가집계는 같은 시점 무렵의 잠정치입니다(확정치 아님).
 """
+
+
+def _supply_block(universe: dict, supply: dict | None) -> str:
+    """장중 수급 가집계 섹션 본문을 만든다 (2026-12-12 추가).
+
+    결정성: 종목 순서는 유니버스 파일 순서가 아니라 **종목코드 오름차순**으로 고정한다
+    (quotes_block 과 동일 원칙). 값이 없는 종목은 줄을 만들지 않고, 전체가 비어 있으면
+    "미제공" 한 줄로 고정 → 같은 조건의 재실행이 같은 프롬프트 해시를 갖게 한다.
+    """
+    supply = supply or {}
+    stocks = supply.get("stocks") or {}
+    if not stocks:
+        return (
+            "- (가집계 미제공: 장외시간 또는 조회 실패 — 이 항목은 판단 근거로 쓰지 마세요)"
+        )
+    names = {s["ticker"]: s.get("name") or s["ticker"] for s in universe["stocks"]}
+    lines = ["코드 | 종목명 | 외국인 순매수(가집계, 주) | 기관 순매수(가집계, 주)"]
+    for code in sorted(stocks):
+        v = stocks[code]
+        lines.append(
+            f"{code} | {names.get(code, code)} | {v.get('foreign', 0):+,} | {v.get('institution', 0):+,}"
+        )
+    covered = len(stocks)
+    total = supply.get("total") or len(universe["stocks"])
+    lines.append(
+        f"(가집계 {covered}/{total}종목 — 증권사 장중 입력 잠정치, 확정치 아님)"
+    )
+    return "\n".join(lines)
 
 
 def build_prompts(
@@ -385,6 +455,7 @@ def build_prompts(
     news: list[dict],
     now: datetime,
     include_news: bool = True,
+    supply: dict | None = None,
 ) -> tuple[str, str]:
     rules = RULES_PATH.read_text(encoding="utf-8").strip()
     system = SYSTEM_PROMPT_TEMPLATE.format(prompt_version=PROMPT_VERSION, rules=rules)
@@ -417,6 +488,9 @@ def build_prompts(
     header = "코드 | 종목명 | 시장 | 섹터 | 현재가 | 당일등락률 | 거래량 | 거래대금 | 플래그"
     quotes_block = header + "\n" + "\n".join(rows)
 
+    supply_slot = (supply or {}).get("slot") or "미제공"
+    supply_block = _supply_block(universe, supply)
+
     if include_news:
         news_lines = []
         for item in news:
@@ -430,6 +504,8 @@ def build_prompts(
             count=len(universe["stocks"]),
             indices_block=indices_block,
             quotes_block=quotes_block,
+            supply_block=supply_block,
+            supply_slot=supply_slot,
             news_count=len(news),
             news_block=news_block,
         )
@@ -439,6 +515,8 @@ def build_prompts(
             count=len(universe["stocks"]),
             indices_block=indices_block,
             quotes_block=quotes_block,
+            supply_block=supply_block,
+            supply_slot=supply_slot,
         )
     return system, user
 
@@ -635,6 +713,9 @@ def base_record(now: datetime, universe: dict, hashes: dict, arm: str = EXPERIME
         "track": TRACK,
         "model": MODEL_ID,
         "prompt_version": PROMPT_VERSION,
+        # 프롬프트 템플릿 버전·실험 구간 (2026-12-12) — 규칙 파일은 동결, 템플릿만 V2에서 바뀜
+        "prompt_template_version": PROMPT_TEMPLATE_VERSION,
+        "experiment_phase": experiment_phase(now),
         "temperature_requested": TEMPERATURE,
         "seed_requested": SEED,
         "max_output_tokens_requested": MAX_OUTPUT_TOKENS,
@@ -662,6 +743,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="--replay 대상 run_id (미지정 시 마지막 정상 레코드)")
     parser.add_argument("--no-news", action="store_true",
                         help="뉴스 수집 및 프롬프트 주입 제외(순수 수치 데이터 조건 Arm 1-NoNews 실험용)")
+    parser.add_argument("--no-supply", action="store_true",
+                        help="장중 외인·기관 가집계(잠정 수급) 수집 및 프롬프트 주입 제외 — V1 재현·ablation 용")
+    parser.add_argument("--force-supply", action="store_true",
+                        help="장외시간에도 가집계를 조회(디버깅·사전 점검용. 프롬프트·로그에는 그대로 기록됨)")
     parser.add_argument("--timeout", type=float, default=120.0, help="OpenAI 호출 타임아웃(초)")
     args = parser.parse_args(argv)
 
@@ -744,9 +829,41 @@ def main(argv: list[str] | None = None) -> int:
                     "error": "no quotes collected", "failed_codes": failed_codes}, args.log_path)
         return 1
 
+    # 2-1) 장중 외인·기관 가집계(잠정 수급) 수집 — 2026-12-12 추가
+    #   · replay: 로그에 저장된 프롬프트를 그대로 재주입하므로 수집하지 않는다(메타데이터만 복사).
+    #   · fixture: "supply" 키가 있으면 그것을 쓴다(오프라인 테스트 재현용).
+    #   · --no-supply: V1 재현/ablation 용으로 호출 자체를 생략.
+    #   · 그 외: 장중(평일 08:30~15:31 KST)에만 실제 조회. 장외/키없음/실패는 available=False로
+    #     내려가고 프롬프트에는 "가집계 미제공" 한 줄만 들어간다(실험은 계속 진행).
+    empty_supply = {
+        "available": False, "reason": "not_collected", "stocks": {},
+        "coverage": 0, "total": len(universe["stocks"]), "slot": "",
+        "fetched_at_kst": now.isoformat(timespec="seconds"), "token_source": "none", "errors": [],
+    }
+    if args.no_supply:
+        supply = {**empty_supply, "reason": "disabled_by_flag (--no-supply)"}
+        print("[info] --no-supply: 장중 가집계 수집 생략 (V1 재현/ablation 조건)")
+    elif replay_source is not None:
+        supply = replay_source.get("supply") or {**empty_supply, "reason": "replay"}
+    elif args.fixture:
+        supply = fixture.get("supply") or {**empty_supply, "reason": "fixture_without_supply"}
+    else:
+        supply = supply_kis.fetch_provisional_supply(
+            universe["stocks"], now=now, force=args.force_supply
+        )
+        if supply.get("available"):
+            print(
+                f"[info] 장중 수급 가집계 수집: {supply['coverage']}/{supply['total']}종목 "
+                f"(입력시각 {supply.get('slot') or '?'}, token={supply.get('token_source')})"
+            )
+        else:
+            print(f"[info] 장중 수급 가집계 미제공 — 사유: {supply.get('reason')}")
+
     # 3) 프롬프트 조립 (replay는 로그 프롬프트를 그대로 사용)
     if replay_source is None:
-        system, user = build_prompts(universe, quotes, indices, news, now, include_news=not args.no_news)
+        system, user = build_prompts(
+            universe, quotes, indices, news, now, include_news=not args.no_news, supply=supply
+        )
     hashes["prompt_sha256"] = sha256_text(system + "\n\n" + user)
     hashes["system_prompt_sha256"] = sha256_text(system)
 
@@ -760,6 +877,15 @@ def main(argv: list[str] | None = None) -> int:
         "prompt_chars": len(system) + len(user),
         "rules_source": str(RULES_PATH.relative_to(RESEARCH_DIR.parent)),
         "no_news": bool(args.no_news),
+        # 논문 V2 입력 조건 — 가집계 포함 여부/커버리지 (2026-12-12)
+        "no_supply": bool(args.no_supply),
+        "supply_data_included": bool(supply.get("available")),
+        "supply_coverage": supply.get("coverage", 0),
+        "supply_slot": supply.get("slot", ""),
+        "supply_reason": supply.get("reason"),
+        # --no-news(순수 수치 조건)에도 가집계는 "수치" 데이터라 포함한다(뉴스만 제외).
+        # 조건을 바꾸려면 --no-supply를 함께 줘야 하며, 그 경우에도 log에 구분 자가 남는다.
+        "supply_policy": "no-news arm에도 가집계 수급은 수치 데이터로 포함(뉴스만 제외)",
     }
 
     if args.print_prompt:
@@ -781,6 +907,7 @@ def main(argv: list[str] | None = None) -> int:
             "indices": indices,
             "quotes": quotes,
             "news": news,
+            "supply": supply,   # 장중 가집계(잠정 수급) 원본 — 미제공 시 available=False와 사유
             "determinism": {
                 "temperature_requested": TEMPERATURE,
                 "seed_requested": SEED,
@@ -828,6 +955,22 @@ def main(argv: list[str] | None = None) -> int:
         "indices": indices,
         "quotes": queries_compact(quotes, universe),
         "news": news,
+        # ── 장중 외인·기관 가집계(잠정 수급) — V2 입력 조건 (2026-12-12)
+        # 원자료(종목별 수량)와 수집 메타데이터를 분리해 남긴다. 로컬 LLM 재주입은 이 로그의
+        # system/user 프롬프트를 그대로 쓰므로 별도 작업 없이 **같은 가집계 입력**을 받는다.
+        "supply": supply.get("stocks") or {},
+        "supply_data": {
+            "included": bool(supply.get("available")),
+            "source": "KIS HHPTJ04160200 (장중 추정가집계, 잠정치)",
+            "slot": supply.get("slot"),
+            "coverage": supply.get("coverage", 0),
+            "total": supply.get("total", len(universe["stocks"])),
+            "token_source": supply.get("token_source"),
+            "reason": supply.get("reason"),
+            "errors": (supply.get("errors") or [])[:5],
+            "fetched_at_kst": supply.get("fetched_at_kst"),
+            "disabled_by_flag": bool(args.no_supply),
+        },
         # ── 결정론(재현) 파라미터: 요청값과 실제 전송값을 모두 남긴다
         "determinism": {
             "temperature_requested": TEMPERATURE,

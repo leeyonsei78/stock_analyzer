@@ -7,3 +7,6 @@ server.log
 
 # Arm 1 dry-run/preview 산출물 (연구 로그 아님)
 research/data/dry_run/
+
+# KIS 접근토큰 로컬 캐시 (2026-12-12) — 실계좌 토큰이므로 절대 커밋 금지
+research/data/.kis_token_cache.json

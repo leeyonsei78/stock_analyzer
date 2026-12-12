@@ -977,6 +977,13 @@ def build_record(
         "source_timestamp_kst": source.get("timestamp_kst"),
         "source_model": source.get("model"),
         "source_prompt_sha256": (source.get("hashes") or {}).get("prompt_sha256"),
+        # ── 입력 조건 승계 (2026-12-12) — 로컬 LLM은 Arm 1이 전송한 프롬프트를 **바이트 그대로**
+        # 재주입하므로, 장중 외인·기관 가집계(supply)도 별도 작업 없이 동일하게 받는다.
+        # 분석할 때 V1/V2와 "그날 가집계가 있었는지"를 바로 알 수 있게 출처 레코드에서 복사한다.
+        "experiment_phase": source.get("experiment_phase"),
+        "prompt_template_version": source.get("prompt_template_version"),
+        "supply_data_included": (source.get("input_summary") or {}).get("supply_data_included"),
+        "supply_data": source.get("supply_data") or {},
         "model": model,
         "model_reported": response.get("model"),
         "base_url": base_url,

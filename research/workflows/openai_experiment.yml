@@ -5,10 +5,16 @@
 #     research/workflows/openai_experiment.yml  →  .github/workflows/openai_experiment.yml
 #   (Pickle의 GitHub App 에 workflows 권한이 없어 .github/workflows/ 에 직접 푸시하지 않았습니다.)
 #
-# ▶ 준비물 (딱 하나)
-#     Settings → Secrets and variables → Actions → New repository secret
-#       Name:  OPENAI_API_KEY
-#       Value: sk-... (OpenAI API 키)
+# ▶ 2026-12-12 변경: 장중 외국인·기관 수급 가집계(KIS 실계좌)를 프롬프트에 넣기 위해
+#    KIS_APP_KEY / KIS_APP_SECRET 를 Secrets 에서 환경변수로 전달합니다.
+#    (이 두 줄이 없으면 가집계는 "미제공"으로 내려가고 실험은 그대로 돌아갑니다 — 실패하지 않음.)
+#    stock-monitor 와 같은 값을 쓰면 되고, 조회 전용 호출만 합니다(주문 없음).
+#
+# ▶ 준비물
+#     Settings → Secrets and variables → Actions
+#       OPENAI_API_KEY  : sk-...            (필수 — 실험 호출용)
+#       KIS_APP_KEY     : 실계좌 AppKey      (선택 — 없으면 수급 가집계만 생략)
+#       KIS_APP_SECRET  : 실계좌 AppSecret   (선택)
 #
 # ▶ 실행 시각
 #     평일 09:00 ~ 15:00 KST 정시, 매시 1회 (UTC 00:00~06:00)
@@ -19,6 +25,7 @@
 # ▶ 수동 실행
 #     Actions → "OpenAI Fixed-API Experiment (gpt-5.4-mini)" → Run workflow
 #       dry_run = true 로 실행하면 API 키 없이 수집·프롬프트 조립까지만 확인합니다.
+#       (장외 시간에 돌리면 가집계는 자동으로 "미제공"이 됩니다 — 정상 동작)
 # ─────────────────────────────────────────────────────────────────────────────
 name: OpenAI Fixed-API Experiment (gpt-5.4-mini)
 
@@ -59,6 +66,12 @@ jobs:
       - name: Run gpt-5.4-mini experiment
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # 2026-12-12: 장중 외인·기관 수급 가집계(TR HHPTJ04160200, 실계좌 조회 전용)
+          #   · 장중(평일 09:00~15:30 KST)에만 실제 조회. 장외/키없음/실패는 "가집계 미제공"으로
+          #     내려가고 실험은 그대로 진행됩니다(로그에 supply_data_included=false 로 기록).
+          #   · V2(12/14~)부터 이 값이 프롬프트·로그에 포함됩니다.
+          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "${DRY_RUN}" = "true" ]; then
@@ -100,5 +113,6 @@ jobs:
             research/data/openai_gpt54mini_log.jsonl
             research/data/openai_gpt54mini_nonews_log.jsonl
             research/data/dry_run/last_payload.json
+            research/data/dry_run/last_payload_nonews.json
           if-no-files-found: ignore
           retention-days: 14
