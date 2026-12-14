@@ -1,0 +1,37 @@
+{
+  "timestamp_kst": "2026-12-15T06:00:00+09:00",
+  "market": "US",
+  "indices": {
+    "SP500": {
+      "price": 6984.47,
+      "change_pct": -1.16,
+      "change_1h_pct": -0.69
+    },
+    "NASDAQ": {
+      "price": 23308.75,
+      "change_pct": -1.18
+    },
+    "DOW": {
+      "price": 48499.43,
+      "change_pct": -1.01
+    },
+    "VIX": {
+      "price": 24.21,
+      "change_pct": 4.13
+    }
+  },
+  "prices": {
+    "ISRG": 410.35,
+    "CSCO": 119.01,
+    "NOC": 574.81,
+    "AMZN": 253.28,
+    "QCOM": 148.35,
+    "UNH": 339.86,
+    "AVGO": 348.12,
+    "MU": 739.65,
+    "MSFT": 428.19,
+    "NVDA": 123.62,
+    "ORCL": 98.62,
+    "TSLA": 362.57
+  }
+}
