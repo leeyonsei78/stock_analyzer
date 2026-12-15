@@ -14,6 +14,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 
 import supply_effect_analysis as sea
 
@@ -163,9 +164,13 @@ def main():
             f.write(blob)
     if args.write:
         tpl = open(args.html, encoding="utf-8").read()
-        if "__DATA__" not in tpl:
-            raise SystemExit("template has no __DATA__ marker")
-        out = tpl.replace("__DATA__", blob)
+        if "__DATA__" in tpl:
+            out = tpl.replace("__DATA__", blob)
+        else:
+            m = re.search(r'(<script id="sa-data" type="application/json">)(.*?)(</script>)', tpl, re.S)
+            if not m:
+                raise SystemExit("no __DATA__ marker or sa-data script tag in template")
+            out = tpl[:m.start(2)] + "\n" + blob + "\n" + tpl[m.end(2):]
         with open(args.html, "w", encoding="utf-8") as f:
             f.write(out)
         print("wrote", args.html, os.path.getsize(args.html), "bytes")
