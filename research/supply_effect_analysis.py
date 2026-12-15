@@ -75,7 +75,7 @@ def block_counts(obj):
     """
     if not isinstance(obj, dict):
         return None
-    for k in ("direction_hits", "direction_hit", "hit_direction", "dir_hits"):
+    for k in ("direction_hits", "direction_hit", "hit_direction", "dir_hits", "direction_defense_hit"):
         if obj.get(k) is not None:
             h = _frac(obj[k])
             if h is None:
@@ -86,7 +86,7 @@ def block_counts(obj):
             net = None
             for nk in ("net_hits", "net_profit_hits", "real_profit_hits", "real_hit",
                        "hit_net_profit", "real_profit_hit", "hit_real", "net_hit",
-                       "real_hits", "net_hits_over_0_2pct"):
+                       "real_hits", "net_hits_over_0_2pct", "real_return_defense_hit"):
                 if obj.get(nk) is not None:
                     net = _frac(obj[nk])
                     break
