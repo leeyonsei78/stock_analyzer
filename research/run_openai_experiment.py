@@ -28,7 +28,7 @@
   python research/run_openai_experiment.py --force-supply --dry-run   # 장외에도 가집계 조회 점검
 
 수급 가집계 입력 (2026-12-12 추가)
-  · 장중(평일 08:30~15:31 KST)에만 실제 조회한다. 주말/장외/키없음/API실패는 `available=False`로
+  · 장중(평일 09:40~15:31 KST)에만 실제 조회한다. 주말/장외/키없음/API실패는 `available=False`로
     내려가고 프롬프트에는 "가집계 미제공" 한 줄이 들어간다 — 실험은 중단되지 않는다.
   · 환경변수: KIS_APP_KEY / KIS_APP_SECRET (GitHub Secrets). 토큰은 24시간 유효·1분당 1회 발급이라
     로컬은 `research/data/.kis_token_cache.json`(git 미추적)에, CI는 가능하면 재사용한다.
@@ -833,7 +833,7 @@ def main(argv: list[str] | None = None) -> int:
     #   · replay: 로그에 저장된 프롬프트를 그대로 재주입하므로 수집하지 않는다(메타데이터만 복사).
     #   · fixture: "supply" 키가 있으면 그것을 쓴다(오프라인 테스트 재현용).
     #   · --no-supply: V1 재현/ablation 용으로 호출 자체를 생략.
-    #   · 그 외: 장중(평일 08:30~15:31 KST)에만 실제 조회. 장외/키없음/실패는 available=False로
+    #   · 그 외: 장중(평일 09:40~15:31 KST)에만 실제 조회. 장외/키없음/실패는 available=False로
     #     내려가고 프롬프트에는 "가집계 미제공" 한 줄만 들어간다(실험은 계속 진행).
     empty_supply = {
         "available": False, "reason": "not_collected", "stocks": {},

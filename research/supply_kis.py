@@ -304,7 +304,7 @@ def fetch_provisional_supply(
         out["reason"] = "no_tickers"
         return out
     if not force and not in_provisional_window(now):
-        out["reason"] = "outside_market_hours (평일 08:30~15:31 KST 밖 — 주말/장외)"
+        out["reason"] = "outside_market_hours (평일 09:40~15:31 KST 밖 — 주말/장외)"
         return out
 
     token, source = get_token(base, timeout=timeout)
