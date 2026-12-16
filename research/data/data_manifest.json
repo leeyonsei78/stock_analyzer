@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-16T19:36:01+09:00",
+  "generated_at_kst": "2026-12-17T06:04:23+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "ed3f7b889e400a80d5bb4817f70aab6ac498de46",
+  "git_head_at_generation": "4eafece62901777cc310545a822321b2b1de7f75",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "checks": {
@@ -25,11 +25,11 @@
     "append_only": {
       "status": "ok",
       "states": {
-        "research/data/research_log.jsonl": "append_only_ok",
+        "research/data/research_log.jsonl": "unchanged",
         "research/data/openai_gpt54mini_log.jsonl": "append_only_ok",
         "research/data/openai_gpt54mini_nonews_log.jsonl": "append_only_ok",
-        "research/data/local_llm_log.jsonl": "append_only_ok",
-        "research/data/local_llm_nonews_log.jsonl": "append_only_ok"
+        "research/data/local_llm_log.jsonl": "unchanged",
+        "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
       "rewritten": []
     },
@@ -43,24 +43,24 @@
       "path": "research/data/research_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 434559,
-      "records": 145,
+      "bytes": 450147,
+      "records": 150,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T08:00:00+09:00",
-      "last_timestamp_kst": "2026-12-16T16:00:00+09:00",
+      "last_timestamp_kst": "2026-12-17T06:00:00+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "6d0ed8283b9feadbda573c84a98c4ef6e130eee72401be7c7ae2f2daef55d91e",
-      "prefix_sha256": "6677834cc74f01036f4a729fec54f8539f66657a9af8c728129614091486864d",
-      "last_record_sha256": "ce626d2f8e93ecae22257db230e45dbee480a45cc9611704e9960ec43267bdda",
+      "sha256": "f0b36fb16ec5dfba69e8a416e44908c79f2929240928964902d59b5d808499a2",
+      "prefix_sha256": "29e141b9c3f9752069d8a736247014ab63a91468b614f9fedc9d1b485eb2a009",
+      "last_record_sha256": "2e866a87eac6d91fdba8303e30eafbf3d1879c22485073561ab8ae00f032aa2c",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 141건 접두 해시 일치 → 기존 레코드 불변, 4건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -68,24 +68,24 @@
       "path": "research/data/openai_gpt54mini_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 4825570,
-      "records": 94,
+      "bytes": 4876587,
+      "records": 95,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T11:23:17+09:00",
-      "last_timestamp_kst": "2026-12-16T10:01:40+09:00",
+      "last_timestamp_kst": "2026-12-16T20:28:26+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "755f3a407d3fcae542411d98b1368232fca5394240d8b0b6b5f3ac874b165dbe",
-      "prefix_sha256": "1737804211007e2263817cf239b6fbe42ba4f2d423d8a56c18821e841e7300cd",
-      "last_record_sha256": "0482237a8c0748ea2819216b6ef09f9abbddaa45b5272e89512f104bc7c8572d",
+      "sha256": "f88afb1e82201d0a863268f182923cd1eee4344a4fc15020dd146e82d485c986",
+      "prefix_sha256": "16baee3d0fa6f53111b26db82ac2ec77101016d74bd1398c4622d3acb52afaff",
+      "last_record_sha256": "9c534b77010be3bd77a774ad4a770e05c5f16d8b5ff3487b82d929015e282a02",
       "append_only": {
         "status": "append_only_ok",
-        "detail": "기존 91건 접두 해시 일치 → 기존 레코드 불변, 3건 추가"
+        "detail": "기존 94건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
       },
       "ok": true
     },
@@ -93,24 +93,24 @@
       "path": "research/data/openai_gpt54mini_nonews_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 3155407,
-      "records": 79,
+      "bytes": 3195509,
+      "records": 80,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-03T10:02:28+09:00",
-      "last_timestamp_kst": "2026-12-16T10:02:59+09:00",
+      "last_timestamp_kst": "2026-12-16T20:29:15+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "7c3c45b9c864b7cef3548c112d1f3e863dc0581d2e2c6f0100f1cbc36628f925",
-      "prefix_sha256": "ac3e16bf425a0ff4383c839dbd5598bfea19cd17e022b25d50887dde9d380d05",
-      "last_record_sha256": "2ed8d7ba6830dfd4e91c6c5d032f0748f8a158813fc3e755c427a7f8b27df08a",
+      "sha256": "2dfe685d6826928476cf5b07ed50b770e91867387a75f682502afb124ffea3e4",
+      "prefix_sha256": "cf348f5e8f80bdc60ccb6697f0fb43ab853100db866908b6b79cccb70f57e208",
+      "last_record_sha256": "9a7a1b659c359157e00c2c970c868500dab1b2f61acc3fd48e2ff9d5311b14ab",
       "append_only": {
         "status": "append_only_ok",
-        "detail": "기존 76건 접두 해시 일치 → 기존 레코드 불변, 3건 추가"
+        "detail": "기존 79건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
       },
       "ok": true
     },
@@ -134,8 +134,8 @@
       "prefix_sha256": "52ce940b55ec522e859645d4cb0dfcd7035ff8b013da9c58e25f4bef65f8d3eb",
       "last_record_sha256": "12e874f4de848e95a3c1f9f490d8836a8e24d5cdb13b4b1cc181dd4c2a5e2a64",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 128건 접두 해시 일치 → 기존 레코드 불변, 3건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -159,8 +159,8 @@
       "prefix_sha256": "97b96859034d6c3d453845afdddc76c55776bcefa11cc405389706dad828b91e",
       "last_record_sha256": "ab2d0ffb7a7bfa3c6e806ff35ba1477571a4619f368debccdd67ea04562be952",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 76건 접두 해시 일치 → 기존 레코드 불변, 3건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -182,7 +182,7 @@
   ],
   "snapshots": {
     "exists": true,
-    "count": 4,
+    "count": 5,
     "files": [
       {
         "path": "research/data/snapshots/2026-12-07/1600_KR_CLOSE.json",
@@ -219,6 +219,16 @@
         "captured_at_kst": "2026-12-16T19:35:03+09:00",
         "market": "KR_CLOSE",
         "quotes": 55
+      },
+      {
+        "path": "research/data/snapshots/2026-12-17_0600_us_close.json",
+        "bytes": 5540,
+        "sha256": "36e7ee1f33d3fb739fd9567a8f226322ba37f4cc8b408ed349f64f94c4f32158",
+        "snapshot_id": "us_close_20261217_0600",
+        "captured_at_kst": "2026-12-17T06:00:00+09:00",
+        "market": "US",
+        "quotes": 53,
+        "name_warning": "권장 파일명 규칙(YYYY-MM-DD/HHMM_MARKET.json)과 다름"
       }
     ],
     "invalid": [
@@ -342,9 +352,9 @@
       "ret_source": "기준가·현재가가 모두 있으면 가격에서 재계산, 없으면 기록된 등락률 사용",
       "opinion_fallback": "종목 레코드에 의견이 없으면 1시간 전 원본 픽 레코드에서 의견 조회"
     },
-    "blocks_scanned": 95,
+    "blocks_scanned": 99,
     "records_track_b_matches_a": 15,
-    "records_with_1h": 78,
+    "records_with_1h": 82,
     "excluded_arm_blocks": 10,
     "by_label": {
       "track_a": {
@@ -388,24 +398,24 @@
         "last_timestamp_kst": "2026-12-16T10:00:00+09:00"
       },
       "polly_ab": {
-        "items": 200,
-        "returns_observed": 200,
-        "returns_recomputed_from_prices": 130,
-        "direction_denominator": 190,
-        "direction_hits": 88,
-        "direction_rate_pct": 46.3,
-        "buy_items": 133,
-        "buy_net_hits": 39,
-        "buy_net_rate_pct": 29.3,
-        "hold_items": 57,
-        "hold_defense_hits": 32,
-        "hold_defense_rate_pct": 56.1,
-        "avg_return_pct": -0.0942,
-        "avg_return_portfolio_pct": -0.1069,
+        "items": 220,
+        "returns_observed": 220,
+        "returns_recomputed_from_prices": 150,
+        "direction_denominator": 210,
+        "direction_hits": 98,
+        "direction_rate_pct": 46.7,
+        "buy_items": 149,
+        "buy_net_hits": 46,
+        "buy_net_rate_pct": 30.9,
+        "hold_items": 61,
+        "hold_defense_hits": 33,
+        "hold_defense_rate_pct": 54.1,
+        "avg_return_pct": -0.0472,
+        "avg_return_portfolio_pct": -0.0791,
         "unresolved_opinion_items": 10,
-        "blocks": 40,
+        "blocks": 44,
         "first_timestamp_kst": "2026-12-02T05:00:00+09:00",
-        "last_timestamp_kst": "2026-12-16T06:00:00+09:00"
+        "last_timestamp_kst": "2026-12-17T06:00:00+09:00"
       }
     },
     "by_membership": {
@@ -427,20 +437,20 @@
         "unresolved_opinion_items": 12
       },
       "off_universe": {
-        "items": 195,
-        "returns_observed": 195,
-        "returns_recomputed_from_prices": 108,
-        "direction_denominator": 182,
-        "direction_hits": 84,
-        "direction_rate_pct": 46.2,
-        "buy_items": 136,
-        "buy_net_hits": 43,
-        "buy_net_rate_pct": 31.6,
-        "hold_items": 46,
-        "hold_defense_hits": 26,
-        "hold_defense_rate_pct": 56.5,
-        "avg_return_pct": -0.0881,
-        "avg_return_portfolio_pct": -0.1004,
+        "items": 215,
+        "returns_observed": 215,
+        "returns_recomputed_from_prices": 128,
+        "direction_denominator": 202,
+        "direction_hits": 94,
+        "direction_rate_pct": 46.5,
+        "buy_items": 152,
+        "buy_net_hits": 50,
+        "buy_net_rate_pct": 32.9,
+        "hold_items": 50,
+        "hold_defense_hits": 27,
+        "hold_defense_rate_pct": 54.0,
+        "avg_return_pct": -0.0406,
+        "avg_return_portfolio_pct": -0.0721,
         "unresolved_opinion_items": 13
       }
     },
@@ -448,6 +458,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-16T06:02:54+09:00"
+    "generated_at_kst": "2026-12-17T06:04:08+09:00"
   }
 }
