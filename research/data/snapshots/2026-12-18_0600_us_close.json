@@ -1,0 +1,111 @@
+{
+  "timestamp_kst": "2026-12-18T06:00:00+09:00",
+  "market": "US",
+  "quotes": {
+    "^GSPC": {
+      "price": 7196.76,
+      "prev_close": 6974.08,
+      "chg_pct": 3.19
+    },
+    "^IXIC": {
+      "price": 24420.18,
+      "prev_close": 23448.5,
+      "chg_pct": 4.14
+    },
+    "^DJI": {
+      "price": 48973.97,
+      "prev_close": 47916.42,
+      "chg_pct": 2.21
+    },
+    "^VIX": {
+      "price": 20.32,
+      "prev_close": 23.77,
+      "chg_pct": -14.51
+    },
+    "JPM": {
+      "price": 300.87,
+      "prev_close": 292.01,
+      "chg_pct": 3.03
+    },
+    "ZS": {
+      "price": 268.91,
+      "prev_close": 262.15,
+      "chg_pct": 2.58
+    },
+    "UNH": {
+      "price": 349.1,
+      "prev_close": 338.88,
+      "chg_pct": 3.01
+    },
+    "NFLX": {
+      "price": 60.48,
+      "prev_close": 59.6,
+      "chg_pct": 1.48
+    },
+    "ABBV": {
+      "price": 285.14,
+      "prev_close": 284.5,
+      "chg_pct": 0.22
+    },
+    "META": {
+      "price": 703.8,
+      "prev_close": 677.91,
+      "chg_pct": 3.82
+    },
+    "AMZN": {
+      "price": 259.43,
+      "prev_close": 250.29,
+      "chg_pct": 3.65
+    },
+    "CRM": {
+      "price": 159.27,
+      "prev_close": 156.77,
+      "chg_pct": 1.59
+    },
+    "TMO": {
+      "price": 712.12,
+      "prev_close": 698.45,
+      "chg_pct": 1.96
+    },
+    "SHOP": {
+      "price": 166.63,
+      "prev_close": 168.26,
+      "chg_pct": -0.97
+    },
+    "NVDA": {
+      "price": 137.77,
+      "prev_close": 123.28,
+      "chg_pct": 11.75
+    },
+    "AMD": {
+      "price": 507.18,
+      "prev_close": 454.45,
+      "chg_pct": 11.6
+    },
+    "MU": {
+      "price": 859.81,
+      "prev_close": 801.79,
+      "chg_pct": 7.24
+    },
+    "AVGO": {
+      "price": 389.05,
+      "prev_close": 360.68,
+      "chg_pct": 7.87
+    },
+    "TSM": {
+      "price": 357.11,
+      "prev_close": 333.4,
+      "chg_pct": 7.11
+    },
+    "ORCL": {
+      "price": 120.08,
+      "prev_close": 112.42,
+      "chg_pct": 6.81
+    },
+    "GS": {
+      "price": 814.54,
+      "prev_close": 792.94,
+      "chg_pct": 2.72
+    }
+  }
+}
