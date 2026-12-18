@@ -1,0 +1,106 @@
+{
+  "timestamp_kst": "2026-12-19T06:00:00+09:00",
+  "market": "US",
+  "quotes": {
+    "^GSPC": {
+      "price": 7301.56,
+      "prev_close": 7196.6,
+      "chg_pct": 1.46
+    },
+    "^IXIC": {
+      "price": 24888.18,
+      "prev_close": 24420.18,
+      "chg_pct": 1.92
+    },
+    "^DJI": {
+      "price": 49575.04,
+      "prev_close": 48973.79,
+      "chg_pct": 1.23
+    },
+    "^VIX": {
+      "price": 17.49,
+      "prev_close": 20.38,
+      "chg_pct": -14.18
+    },
+    "TXN": {
+      "price": 299.9,
+      "prev_close": 290.88,
+      "chg_pct": 3.1
+    },
+    "ANET": {
+      "price": 226.32,
+      "prev_close": 219.67,
+      "chg_pct": 3.03
+    },
+    "IBM": {
+      "price": 277.66,
+      "prev_close": 270.82,
+      "chg_pct": 2.53
+    },
+    "T": {
+      "price": 23.61,
+      "prev_close": 22.76,
+      "chg_pct": 3.73
+    },
+    "PLTR": {
+      "price": 204.26,
+      "prev_close": 194.8,
+      "chg_pct": 4.86
+    },
+    "MSFT": {
+      "price": 452.15,
+      "prev_close": 439.2,
+      "chg_pct": 2.95
+    },
+    "AAPL": {
+      "price": 337.76,
+      "prev_close": 328.73,
+      "chg_pct": 2.75
+    },
+    "XOM": {
+      "price": 154.21,
+      "prev_close": 150.13,
+      "chg_pct": 2.72
+    },
+    "VZ": {
+      "price": 50.05,
+      "prev_close": 48.47,
+      "chg_pct": 3.26
+    },
+    "MU": {
+      "price": 806.37,
+      "prev_close": 859.81,
+      "chg_pct": -6.22
+    },
+    "NVDA": {
+      "price": 141.22,
+      "prev_close": 137.77,
+      "chg_pct": 2.5
+    },
+    "AMZN": {
+      "price": 264.38,
+      "prev_close": 259.43,
+      "chg_pct": 1.91
+    },
+    "META": {
+      "price": 712.46,
+      "prev_close": 703.8,
+      "chg_pct": 1.23
+    },
+    "GOOGL": {
+      "price": 282.49,
+      "prev_close": 279.92,
+      "chg_pct": 0.92
+    },
+    "CRWD": {
+      "price": 255.14,
+      "prev_close": 241.1,
+      "chg_pct": 5.82
+    },
+    "PANW": {
+      "price": 487.45,
+      "prev_close": 465.99,
+      "chg_pct": 4.61
+    }
+  }
+}
