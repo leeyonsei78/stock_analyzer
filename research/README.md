@@ -9,7 +9,10 @@
 - **3-Arm 비교**: 전통 퀀트(`stock-monitor`) vs 고정 API(`gpt-5.4-mini`) vs 자율형 에이전트. 설계는 `EXPERIMENT_PROTOCOL.md` §2 참고.
 
 ## 디렉터리 구조
-- `EXPERIMENT_PROTOCOL.md` — 사전 등록(pre-registration) 프로토콜: 3-Arm 설계, 평가 지표, 재현성 보장
+- `EXPERIMENT_PROTOCOL.md` — 2026-12 파일럿(V1/V2) 사전 등록 프로토콜(보관)
+- `EXPERIMENT_PROTOCOL_V3.md` — **2027-01-04~ V3 본 실험 프로토콜** (60거래일 · slot_id · EW-50 · 공식종가/NXT 분리 · V3-Baseline/Alpha 분리)
+- `slot_utils.py` · `ew_benchmark.py` · `snapshot_writer.py` · `eval_common.py` — V3 공통 유틸:
+  슬롯 ID, EW-50 동일가중 벤치마크·레짐 원자료, V3 스냅샷 작성·검증, 전 arm 공통 평가 회계(추격매수 위반·관망 회계·형식 실패)
 - `prompts/` — 실험에 적용된 규칙/프롬프트 버전 스냅샷 (`v2-alpha-filter.md` 등)
 - `run_openai_experiment.py` — **Arm 1(`gpt-5.4-mini`) 1회 실행 스크립트** (표준 라이브러리만 사용)
 - `run_local_replay.py` — **Arm 1-L(집 PC 로컬 LLM) 스냅샷 재주입 스크립트** (표준 라이브러리만 사용)
