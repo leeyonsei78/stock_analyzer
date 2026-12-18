@@ -1,10 +1,29 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-19T08:17:44+09:00",
+  "generated_at_kst": "2026-12-19T08:39:46+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "baa1e1cfe406dfcfafc24f83b7e347d539d7bea7",
+  "git_head_at_generation": "b268a1ab681d2827c27910d2610cec3dbe456a36",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
+  "v3_gate": {
+    "start_kst": "2027-01-04T00:00:00+09:00",
+    "records": {
+      "ok": true,
+      "v3_start_kst": "2027-01-04T00:00:00+09:00",
+      "v3_records": 0,
+      "records_by_file": {
+        "research/data/research_log.jsonl": 0,
+        "research/data/openai_gpt54mini_log.jsonl": 0,
+        "research/data/openai_gpt54mini_nonews_log.jsonl": 0,
+        "research/data/local_llm_log.jsonl": 0,
+        "research/data/local_llm_nonews_log.jsonl": 0
+      },
+      "missing_slot_id": [],
+      "missing_benchmark": [],
+      "missing_slot_id_count": 0,
+      "missing_benchmark_count": 0
+    }
+  },
   "checks": {
     "json_syntax": {
       "ok": true,
@@ -23,21 +42,28 @@
       "missing": 0
     },
     "append_only": {
-      "status": "violation",
+      "status": "ok",
       "states": {
-        "research/data/research_log.jsonl": "rewritten",
-        "research/data/openai_gpt54mini_log.jsonl": "append_only_ok",
-        "research/data/openai_gpt54mini_nonews_log.jsonl": "append_only_ok",
-        "research/data/local_llm_log.jsonl": "append_only_ok",
-        "research/data/local_llm_nonews_log.jsonl": "append_only_ok"
+        "research/data/research_log.jsonl": "unchanged",
+        "research/data/openai_gpt54mini_log.jsonl": "unchanged",
+        "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
+        "research/data/local_llm_log.jsonl": "unchanged",
+        "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
-      "rewritten": [
-        "research/data/research_log.jsonl"
-      ]
+      "rewritten": []
     },
     "snapshots_valid": {
-      "ok": false,
-      "errors": 14
+      "ok": true,
+      "errors": 0,
+      "v3_count": 0,
+      "v3_valid": 0,
+      "legacy_v1_count": 19
+    },
+    "v3_record_conformance": {
+      "ok": true,
+      "v3_records": 0,
+      "missing_slot_id": 0,
+      "missing_benchmark": 0
     }
   },
   "files": [
@@ -61,8 +87,8 @@
       "prefix_sha256": "3f7ad055faca38808d1db5f0f382ae6b3ee72c3a8244fd844964aa9f69cc0df5",
       "last_record_sha256": "039e5013409b75aa952a020ae6c17026f481836c7dda6aa412ec68a2cf55951c",
       "append_only": {
-        "status": "rewritten",
-        "detail": "기존 174건 접두 해시 불일치 → 과거 레코드가 다시 쓰였다"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -86,8 +112,8 @@
       "prefix_sha256": "e7b81000d72f1a1c917029bf9f96b421fbcd17153f7a831cf54545a54935b072",
       "last_record_sha256": "1a515d926034277fdb5bf1ef04a405cef884a30d0051fa255e2b0774a1550517",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 112건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -111,8 +137,8 @@
       "prefix_sha256": "96b093e5d5be74c0ad6025750bd373f805bdceb21e1d8c209bffd83216cd7cac",
       "last_record_sha256": "61b18eaa0c5493762c8b8a88698cfadb14cadaa7685787dfca6e7721f77c2741",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 97건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -136,8 +162,8 @@
       "prefix_sha256": "4ac76823c15dae3523c9b68e2bfd7325671098ef2891f90930f0402650775498",
       "last_record_sha256": "d5aa746e424483942ef560b8a63acc12afe29d4a768088dd514d2093692cea43",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 140건 접두 해시 일치 → 기존 레코드 불변, 10건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -161,8 +187,8 @@
       "prefix_sha256": "bb0e3f147bdc0066aecb9c666bc9e759d5557194ed6909b6f4fa0932992efc6a",
       "last_record_sha256": "c1f5319cc870119e8533849b5e17245f8e976eb82cca95b6e68a55968fb0d4f0",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 88건 접두 해시 일치 → 기존 레코드 불변, 10건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -184,209 +210,154 @@
   ],
   "snapshots": {
     "exists": true,
-    "count": 5,
-    "files": [
-      {
-        "path": "research/data/snapshots/2026-12-07/1600_KR_CLOSE.json",
-        "bytes": 5694,
-        "sha256": "ce06f23fd7448672006b6261b63fdb78f405efa37b390d171e10f97369174f1f",
-        "snapshot_id": "2026-12-07T16:00:00+09:00_KR_CLOSE",
-        "captured_at_kst": "2026-12-07T16:00:00+09:00",
-        "market": "KR_CLOSE",
-        "quotes": 50
-      },
-      {
-        "path": "research/data/snapshots/2026-12-08/0600_US_CLOSE.json",
-        "bytes": 1563,
-        "sha256": "a7a63dd3da602bc638ed74a5174298da17d1be87ba5172fc521c927438ad8728",
-        "snapshot_id": "2026-12-08T06:00:00+09:00_US_CLOSE",
-        "captured_at_kst": "2026-12-08T06:00:00+09:00",
-        "market": "US_CLOSE",
-        "quotes": 27
-      },
-      {
-        "path": "research/data/snapshots/2026-12-08/1600_KR_CLOSE.json",
-        "bytes": 5359,
-        "sha256": "0bcee4c8da99252899ff06226dd70e5c975e9c196a642cf8c865a00de3e24098",
-        "snapshot_id": "2026-12-08T16:00:00+09:00_KR_CLOSE",
-        "captured_at_kst": "2026-12-08T16:00:00+09:00",
-        "market": "KR_CLOSE",
-        "quotes": 50
-      },
-      {
-        "path": "research/data/snapshots/2026-12-16/1600_KR_CLOSE.json",
-        "bytes": 8072,
-        "sha256": "3dc51c6419daf936b780b26f72adb92196e22981f1636769d1c8aa107ba427fd",
-        "snapshot_id": "2026-12-16T16:00:00+09:00_KR_CLOSE",
-        "captured_at_kst": "2026-12-16T19:35:03+09:00",
-        "market": "KR_CLOSE",
-        "quotes": 55
-      },
-      {
-        "path": "research/data/snapshots/2026-12-17_0600_us_close.json",
-        "bytes": 5540,
-        "sha256": "36e7ee1f33d3fb739fd9567a8f226322ba37f4cc8b408ed349f64f94c4f32158",
-        "snapshot_id": "us_close_20261217_0600",
-        "captured_at_kst": "2026-12-17T06:00:00+09:00",
-        "market": "US",
-        "quotes": 53,
-        "name_warning": "권장 파일명 규칙(YYYY-MM-DD/HHMM_MARKET.json)과 다름"
-      }
-    ],
-    "invalid": [
-      {
-        "path": "research/data/snapshots/2026-12-09/0600_US_CLOSE.json",
-        "bytes": 3649,
-        "sha256": "7a7fad411a49512fcf44430b5ff6a79838feda160d841d49d6d0fe136c03ff5a",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "indices"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-09_1600_KR_CLOSE.json",
-        "bytes": 6443,
-        "sha256": "2ac2481b96c1d14bb473407e77f59e1c6ca6fb893a3d0b4e9c15e7463737409f",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-10_0600_US_CLOSE.json",
-        "bytes": 1939,
-        "sha256": "17305d145eabab36554d367f22dfe8299dd93c8a5c15b20f45900e0f8f83d49b",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-10_1600_KR_CLOSE.json",
-        "bytes": 5269,
-        "sha256": "93071860513ec2d5d5da357bec32dacdd8fdec2e4db793a7e2b4d90e5820219a",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-11_0600_US_CLOSE.json",
-        "bytes": 803,
-        "sha256": "f129ea39cfc528176735c4467cb34cade06db5b0ef27e1c421d2bdfe208549f2",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-18_0600_us_close.json",
-        "bytes": 2054,
-        "sha256": "107a0b8e87f44dc14fa21e87918ec666e75ad9da132970a4b73b7fd887df4a5b",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "indices"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/2026-12-19_0600_us_close.json",
-        "bytes": 1958,
-        "sha256": "f592e1e6a2a77b6bacc7d87b50a3d8a62fff076ce2a73a02fce87dc599a098ed",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "indices"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/kr_20261211_1600.json",
-        "bytes": 9331,
-        "sha256": "fbcc6f2de423d802aeb3f6b0fc05a6d9fbc59d811b05afbc6d249625e30d614e",
-        "missing_keys": [
-          "snapshot_id",
-          "market",
-          "quotes"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/kr_20261214_1600.json",
-        "bytes": 7511,
-        "sha256": "ad499a956fb0fd5ce119d9c1010381a9eead6ce1b2cc482b1d18e1e3a333ae8d",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/kr_20261217_1600.json",
-        "bytes": 7523,
-        "sha256": "b4b394271fee70ebd230f12b0fe0ea2d4b9b5588fad152bdc97f6c932770bbad",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/kr_20261218_1600.json",
-        "bytes": 9956,
-        "sha256": "38ae9b500b3632b61b70532e308adf5f64a13da6a6dcf4ba0d627f53e6b5e370",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "market",
-          "quotes"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/us_20261212_0600.json",
-        "bytes": 874,
-        "sha256": "df50a558dbfb9c23e21f115837ea0958b20cb6669f6213f91918366fe767398d",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/us_20261215_0600.json",
-        "bytes": 654,
-        "sha256": "550b29cb26c9890960faba528d3a726b0c00cbe0b9d771c7d4b518ea1a36fc78",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "quotes"
-        ]
-      },
-      {
-        "path": "research/data/snapshots/us_close/2026-12-16_0600_us_close.json",
-        "bytes": 1077,
-        "sha256": "b0ecea355d81242ac5b30f05d54d57bd7a348e1e7da801b87322b570018e9067",
-        "missing_keys": [
-          "snapshot_id",
-          "captured_at_kst",
-          "market",
-          "quotes"
-        ]
-      }
-    ],
-    "errors": [
-      "research/data/snapshots/2026-12-09/0600_US_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst, indices",
-      "research/data/snapshots/2026-12-09_1600_KR_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/2026-12-10_0600_US_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/2026-12-10_1600_KR_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/2026-12-11_0600_US_CLOSE.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/2026-12-18_0600_us_close.json: 필수 키 누락 snapshot_id, captured_at_kst, indices",
-      "research/data/snapshots/2026-12-19_0600_us_close.json: 필수 키 누락 snapshot_id, captured_at_kst, indices",
-      "research/data/snapshots/kr_20261211_1600.json: 필수 키 누락 snapshot_id, market, quotes",
-      "research/data/snapshots/kr_20261214_1600.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/kr_20261217_1600.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/kr_20261218_1600.json: 필수 키 누락 snapshot_id, captured_at_kst, market, quotes",
-      "research/data/snapshots/us_20261212_0600.json: 필수 키 누락 snapshot_id, captured_at_kst",
-      "research/data/snapshots/us_20261215_0600.json: 필수 키 누락 snapshot_id, captured_at_kst, quotes",
-      "research/data/snapshots/us_close/2026-12-16_0600_us_close.json: 필수 키 누락 snapshot_id, captured_at_kst, market, quotes"
-    ],
-    "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KRX|US|KRX_PREMARKET|US_CLOSE}.json"
+    "count": 19,
+    "v3_count": 0,
+    "v3_valid_count": 0,
+    "legacy_v1_count": 19,
+    "files": [],
+    "invalid": [],
+    "legacy_v1": {
+      "count": 19,
+      "files": [
+        {
+          "path": "research/data/snapshots/2026-12-07/1600_KR_CLOSE.json",
+          "bytes": 5694,
+          "sha256": "ce06f23fd7448672006b6261b63fdb78f405efa37b390d171e10f97369174f1f",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-08/0600_US_CLOSE.json",
+          "bytes": 1563,
+          "sha256": "a7a63dd3da602bc638ed74a5174298da17d1be87ba5172fc521c927438ad8728",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-08/1600_KR_CLOSE.json",
+          "bytes": 5359,
+          "sha256": "0bcee4c8da99252899ff06226dd70e5c975e9c196a642cf8c865a00de3e24098",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-09/0600_US_CLOSE.json",
+          "bytes": 3649,
+          "sha256": "7a7fad411a49512fcf44430b5ff6a79838feda160d841d49d6d0fe136c03ff5a",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-09_1600_KR_CLOSE.json",
+          "bytes": 6443,
+          "sha256": "2ac2481b96c1d14bb473407e77f59e1c6ca6fb893a3d0b4e9c15e7463737409f",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-10_0600_US_CLOSE.json",
+          "bytes": 1939,
+          "sha256": "17305d145eabab36554d367f22dfe8299dd93c8a5c15b20f45900e0f8f83d49b",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-10_1600_KR_CLOSE.json",
+          "bytes": 5269,
+          "sha256": "93071860513ec2d5d5da357bec32dacdd8fdec2e4db793a7e2b4d90e5820219a",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-11_0600_US_CLOSE.json",
+          "bytes": 803,
+          "sha256": "f129ea39cfc528176735c4467cb34cade06db5b0ef27e1c421d2bdfe208549f2",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-16/1600_KR_CLOSE.json",
+          "bytes": 8072,
+          "sha256": "3dc51c6419daf936b780b26f72adb92196e22981f1636769d1c8aa107ba427fd",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-17_0600_us_close.json",
+          "bytes": 5540,
+          "sha256": "36e7ee1f33d3fb739fd9567a8f226322ba37f4cc8b408ed349f64f94c4f32158",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-18_0600_us_close.json",
+          "bytes": 2054,
+          "sha256": "107a0b8e87f44dc14fa21e87918ec666e75ad9da132970a4b73b7fd887df4a5b",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/2026-12-19_0600_us_close.json",
+          "bytes": 1958,
+          "sha256": "f592e1e6a2a77b6bacc7d87b50a3d8a62fff076ce2a73a02fce87dc599a098ed",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/kr_20261211_1600.json",
+          "bytes": 9331,
+          "sha256": "fbcc6f2de423d802aeb3f6b0fc05a6d9fbc59d811b05afbc6d249625e30d614e",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/kr_20261214_1600.json",
+          "bytes": 7511,
+          "sha256": "ad499a956fb0fd5ce119d9c1010381a9eead6ce1b2cc482b1d18e1e3a333ae8d",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/kr_20261217_1600.json",
+          "bytes": 7523,
+          "sha256": "b4b394271fee70ebd230f12b0fe0ea2d4b9b5588fad152bdc97f6c932770bbad",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/kr_20261218_1600.json",
+          "bytes": 9956,
+          "sha256": "38ae9b500b3632b61b70532e308adf5f64a13da6a6dcf4ba0d627f53e6b5e370",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/us_20261212_0600.json",
+          "bytes": 874,
+          "sha256": "df50a558dbfb9c23e21f115837ea0958b20cb6669f6213f91918366fe767398d",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/us_20261215_0600.json",
+          "bytes": 654,
+          "sha256": "550b29cb26c9890960faba528d3a726b0c00cbe0b9d771c7d4b518ea1a36fc78",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        },
+        {
+          "path": "research/data/snapshots/us_close/2026-12-16_0600_us_close.json",
+          "bytes": 1077,
+          "sha256": "b0ecea355d81242ac5b30f05d54d57bd7a348e1e7da801b87322b570018e9067",
+          "kind": "legacy_v1",
+          "legacy_reason": "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+        }
+      ]
+    },
+    "errors": [],
+    "latest_benchmark": null,
+    "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KR_REGULAR|KR_CLOSE|US_CLOSE}.json",
+    "schema_rule": "V3(schema_version='v3')는 필수 키·공식종가/NXT 분리·EW-50 벤치마크 엄격 검증; 2026-12 legacy_v1 은 고치지 않고 별도 분류"
   },
   "track_recalculation": {
     "source": "research/data/research_log.jsonl",
@@ -504,6 +475,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-19T06:02:16+09:00"
+    "generated_at_kst": "2026-12-19T08:17:44+09:00"
   }
 }

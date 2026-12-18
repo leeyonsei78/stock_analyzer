@@ -1,3 +1,7 @@
+> **V3 전환 안내 (2026-12-19)**: 이 문서는 2026년 12월 01일~19일 **파일럿·개발 검증 구간(V1/V2)**의 프로토콜입니다.
+> 2026년 12월은 확증 표본에서 분리해 보관하고, **2027년 첫 거래일(2027-01-04)부터의 본 논문용 60거래일 실험은 `EXPERIMENT_PROTOCOL_V3.md`** 를 따른다
+> (슬롯 ID `slot_id` · EW-50 벤치마크 · 공식 종가/NXT 분리 스냅샷 · 전 arm 공통 평가 회계 · V3-Baseline/V3-Alpha 분리).
+
 # Live Forward Experiment Protocol (Pre-registration)
 
 - **Experiment Start Date**: 2026-12-01 08:00 KST (Full Paired Run from 09:00 KST)

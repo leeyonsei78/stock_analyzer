@@ -27,6 +27,46 @@ research/data/snapshots/YYYY-MM-DD/HHMM_{MARKET}.json
 (`KRX_PREMARKET`, `KR_REGULAR`, `KR_CLOSE`, `US`, `US_REGULAR`, `US_CLOSE`).
 시각(HHMM)은 **KST** 기준이며 24시간제다.
 
+## V3 스냅샷 스키마 (2027-01-04~, `schema_version: "v3"`)
+
+2026-12-19 V3 재정비부터 스냅샷은 `research/snapshot_writer.py` 로 생성한다(검증 실패 시 생성 거부).
+`verify_reproducibility.py` 는 `schema_version == "v3"` 스냅샷을 **엄격 검증**하고, 검증 실패는 `overall_ok=False`로 처리한다.
+
+```json
+{
+  "schema_version": "v3",
+  "snapshot_id": "2027-01-04T16:01:00+09:00_KR_CLOSE",
+  "captured_at_kst": "2027-01-04T16:01:00+09:00",
+  "slot_id": "2027-01-04T16:00+09:00",
+  "slot_status": "canonical",
+  "slot_minute_offset": 1,
+  "market": "KR_CLOSE",
+  "session": "close",
+  "price_basis": "official_close",
+  "source": "...",
+  "indices": {"KOSPI": {"level": 5200.0, "change_pct": 0.31}, "KOSDAQ": {"level": 750.0, "change_pct": -0.12}},
+  "quotes": {
+    "005930": {"name": "삼성전자", "price": 191100, "chg_pct": 1.24, "volume": 8123456,
+               "official_close": 191100, "nxt_price": 191400}
+  },
+  "official_close": {"005930": 191100},
+  "nxt": {"005930": 191400},
+  "news": [],
+  "universe_sha256": "...64 hex...",
+  "prompt_version": "v2-alpha-filter",
+  "benchmark": {"ew50_return": 0.42, "ew50_level": 1004.2, "ew50_n": 50, "ew50_missing": [],
+                "kospi_level": 5200.0, "kospi_change_pct": 0.31, "kosdaq_level": 750.0, "kosdaq_change_pct": -0.12}
+}
+```
+
+- **공식 종가 vs NXT 분리**: KR_CLOSE(16:00) 스냅샷은 `official_close`(KRX 정규장 공식 종가)와 `nxt_price`(NXT 시간외 시세)를 별도 필드로 둔다.
+  `quotes[t].price` 는 **채점 기준가 = 공식 종가**이고 `price_basis="official_close"` 여야 한다(NXT 를 기준가로 쓰지 않는다).
+  16:00 라운드는 1시간 패널에서 제외하고(`slot_type=close`) 공식 종가 확인용으로만 쓴다.
+- **EW-50 벤치마크**: `benchmark.ew50_return`(50종목 당일 등락률 단순 평균) · `ew50_level`(직전 종가 1000 기준 의사지수) · `ew50_n` · `ew50_missing`.
+- **슬롯**: `slot_id`(정시 00분 ISO) · `slot_status`(canonical: 정시±10분 이내 / ad_hoc) · `session`(regular/close/premarket/off_hours).
+- **2026년 12월 파일**: `schema_version` 이 없는 옛 형식은 자동으로 `legacy_v1` 로 분류해 **고치지 않고 보존**한다(오류로 세지 않음).
+  2027-01-04 이후 날짜 파일이 legacy_v1 이면 검증 오류다.
+
 ## JSON 스키마 (필수 키)
 
 ```json

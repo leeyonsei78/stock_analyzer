@@ -64,6 +64,10 @@ if str(RESEARCH_DIR) not in sys.path:
 
 import run_openai_experiment as t1  # noqa: E402  (규칙·검증·해시 유틸 재사용)
 
+# V3 공통 필드 유틸리티 (2026-12-19): 정시 슬롯 ID · EW-50 벤치마크
+from slot_utils import slot_fields as _slot_fields, parse_ts as _parse_ts  # noqa: E402
+import ew_benchmark  # noqa: E402
+
 # ---------------------------------------------------------------- 고정 상수
 SCHEMA = "local_llm_replay/1"
 EXPERIMENT_ARM = "T1-Local-OpenWeight"
@@ -968,10 +972,26 @@ def build_record(
     requested_mode = response_format_mode(response_format)
     effective_mode = response_format_mode((call.get("effective_payload") or {}).get("response_format"))
 
+    # V3 슬롯 ID(2026-12-19): 로컬 재주입은 Arm 1 소스 스냅샷과 **같은 정시 슬롯**이다.
+    # source 레코드에 slot_id 가 있으면 상속하고, 없으면 source 타임스탬프에서 파생한다.
+    src_dt = _parse_ts(source.get("timestamp_kst")) or now
+    src_slot = source.get("slot_id") or _slot_fields(src_dt, "KR_REGULAR")["slot_id"]
+    # V3 벤치마크: 소스 스냅샷의 quotes·indices 로 EW-50 수익률을 함께 기록한다.
+    benchmark = ew_benchmark.benchmark_block(quotes, source.get("indices") or {}, None)
+
     record = {
         "schema": SCHEMA,
         "experiment_arm": EXPERIMENT_ARM,
         "track": TRACK,
+        "protocol_track": "V3-Baseline",
+        # ── V3 공통 슬롯 필드 (source = Arm 1 레코드와 1:1 매칭되는 정시 라운드)
+        "slot_id": src_slot,
+        "source_slot_id": src_slot,
+        "slot_status": source.get("slot_status"),
+        "slot_type": source.get("slot_type"),
+        # ── V3 벤치마크 (EW-50 동일가중 수익률·지수 등락률)
+        "benchmark": benchmark,
+        **ew_benchmark.benchmark_fields(benchmark),
         # ── 어떤 스냅샷을, 어떤 모델로 재주입했는가
         "source_run_id": source.get("run_id"),
         "source_timestamp_kst": source.get("timestamp_kst"),
@@ -1031,6 +1051,10 @@ def build_record(
         "status": status,
         "picks_snapshot": picks_snapshot,
     }
+    #  원자료 레짐 지표 (사후 분석용) — 소스 스냅샷의 quotes·indices·가집계에서 파생
+    record["regime"] = ew_benchmark.regime_snapshot(
+        quotes, source.get("indices") or {}, source.get("supply") or None, picks_snapshot
+    )
     return record
 
 

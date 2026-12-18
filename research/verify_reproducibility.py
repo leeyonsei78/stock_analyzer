@@ -38,6 +38,19 @@ DATA_DIR = ROOT / "research" / "data"
 SNAPSHOT_DIR = DATA_DIR / "snapshots"
 MANIFEST_PATH = DATA_DIR / "data_manifest.json"
 
+# V3 공통 유틸리티 (2026-12-19): 슬롯 ID · 스냅샷 V3 검증기
+RESEARCH_DIR = Path(__file__).resolve().parent
+if str(RESEARCH_DIR) not in sys.path:
+    sys.path.insert(0, str(RESEARCH_DIR))
+import slot_utils  # noqa: E402
+import snapshot_writer  # noqa: E402
+
+# V3 본 실험 시작: 2027년 첫 거래일 (1/1 신정·1/2~3 주말 → 1/4 월요일) 00:00 KST
+V3_START_TS = "2027-01-04T00:00:00+09:00"
+SNAPSHOT_V3_START_DATE = "2027-01-04"
+# research_log(폴리)에서 EW-50 벤치마크가 필수인 국내 정규장 계열 market 라벨
+KR_BENCHMARK_MARKETS = {"KR", "KR_REGULAR", "KR_OPEN", "KR_MIDDAY", "KR_CLOSE"}
+
 # 검증 대상 원자료(경로는 저장소 루트 기준 상대 경로)
 TARGET_FILES = [
     "research/data/research_log.jsonl",
@@ -640,10 +653,27 @@ SNAPSHOT_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}/\d{4}_[A-Za-z0-9_]+\.json$")
 SNAPSHOT_REQUIRED_KEYS = ("snapshot_id", "captured_at_kst", "market", "indices", "quotes")
 
 
+def _snapshot_date_key(rel_in_dir: str) -> str:
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", rel_in_dir)
+    return m.group(1) if m else ""
+
+
 def inspect_snapshots() -> dict:
+    """스냅샷 인벤토리.
+
+    V3 수정(2026-12-19):
+      · schema_version == 'v3' 인 스냅샷은 `snapshot_writer.validate_v3_snapshot` 으로 **엄격 검증**하고
+        하나라도 실패하면 errors 에 넣는다(→ snapshots_valid FAIL → overall_ok False).
+      · schema_version 이 없는 2026년 12월 파일럿 스냅샷은 `legacy_v1` 로 분리 보관한다
+        (고치지 않는다 — 프로토콜 §10.1). legacy_v1 은 오류로 세지 않는다.
+      · 단, 2027-01-04 이후 이름의 스냅샷이 legacy_v1 이면 V3 기간 위반으로 오류 처리한다.
+    """
     if not SNAPSHOT_DIR.exists():
-        return {"exists": False, "count": 0, "files": [], "invalid": [], "errors": ["폴더 없음"]}
-    files, invalid, errors = [], [], []
+        return {"exists": False, "count": 0, "v3_count": 0, "v3_valid_count": 0, "legacy_v1_count": 0,
+                "files": [], "invalid": [], "legacy_v1": {"count": 0, "files": []}, "errors": ["폴더 없음"],
+                "latest_benchmark": None}
+    v3_valid, v3_invalid, legacy, errors = [], [], [], []
+    latest_benchmark = None
     for path in sorted(SNAPSHOT_DIR.rglob("*.json")):
         rel = path.relative_to(ROOT).as_posix()
         rel_in_dir = path.relative_to(SNAPSHOT_DIR).as_posix()
@@ -653,29 +683,104 @@ def inspect_snapshots() -> dict:
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             entry["error"] = str(exc)
             errors.append(f"{rel}: {exc}")
-            invalid.append(entry)
+            v3_invalid.append(entry)
             continue
-        missing = [k for k in SNAPSHOT_REQUIRED_KEYS if k not in doc] if isinstance(doc, dict) else list(SNAPSHOT_REQUIRED_KEYS)
-        if missing:
-            entry["missing_keys"] = missing
-            errors.append(f"{rel}: 필수 키 누락 {', '.join(missing)}")
-            invalid.append(entry)
+        ok, snap_errors, kind = snapshot_writer.validate_snapshot(doc)
+        entry["kind"] = kind
+        if kind == "legacy_v1":
+            if _snapshot_date_key(rel_in_dir) >= SNAPSHOT_V3_START_DATE:
+                msg = f"{rel}: V3 기간 스냅샷인데 schema_version='v3' 가 없음(legacy_v1)"
+                entry["error"] = msg
+                errors.append(msg)
+                v3_invalid.append(entry)
+                continue
+            entry["legacy_reason"] = "2026-12 파일럿(V1/V2) 형식 — schema_version 없음(보존, 고치지 않음)"
+            legacy.append(entry)
             continue
         entry["snapshot_id"] = doc.get("snapshot_id")
         entry["captured_at_kst"] = doc.get("captured_at_kst")
+        entry["slot_id"] = doc.get("slot_id")
         entry["market"] = doc.get("market")
+        entry["price_basis"] = doc.get("price_basis")
         entry["quotes"] = len(doc.get("quotes") or {})
+        entry["benchmark"] = doc.get("benchmark")
         if not SNAPSHOT_NAME_RE.match(rel_in_dir):
             entry["name_warning"] = "권장 파일명 규칙(YYYY-MM-DD/HHMM_MARKET.json)과 다름"
-        files.append(entry)
+        if not ok:
+            entry["missing_keys"] = snap_errors
+            entry["errors"] = snap_errors
+            for msg in snap_errors:
+                errors.append(f"{rel}: {msg}")
+            v3_invalid.append(entry)
+            continue
+        v3_valid.append(entry)
+        if str(doc.get("market") or "").upper() in ("KR_REGULAR", "KR_CLOSE", "KR") and doc.get("benchmark"):
+            cap = str(doc.get("captured_at_kst") or "")
+            if latest_benchmark is None or cap >= str(latest_benchmark.get("captured_at_kst") or ""):
+                latest_benchmark = {"path": rel, "captured_at_kst": cap, "slot_id": doc.get("slot_id"),
+                                    **{k: doc["benchmark"].get(k) for k in
+                                       ("ew50_return", "ew50_level", "ew50_n", "kospi_change_pct", "kosdaq_change_pct")}}
     return {
         "exists": True,
-        "count": len(files),
-        "files": files,
-        "invalid": invalid,
+        "count": len(v3_valid) + len(v3_invalid) + len(legacy),
+        "v3_count": len(v3_valid) + len(v3_invalid),
+        "v3_valid_count": len(v3_valid),
+        "legacy_v1_count": len(legacy),
+        "files": v3_valid,
+        "invalid": v3_invalid,
+        "legacy_v1": {"count": len(legacy), "files": legacy},
         "errors": errors,
-        "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KRX|US|KRX_PREMARKET|US_CLOSE}.json",
+        "latest_benchmark": latest_benchmark,
+        "naming_rule": "research/data/snapshots/YYYY-MM-DD/HHMM_{KR_REGULAR|KR_CLOSE|US_CLOSE}.json",
+        "schema_rule": "V3(schema_version='v3')는 필수 키·공식종가/NXT 분리·EW-50 벤치마크 엄격 검증; 2026-12 legacy_v1 은 고치지 않고 별도 분류",
     }
+
+
+# ---------------------------------------------------------------------------
+# 3-1) V3 레코드 구속 검증 (slot_id · EW-50 벤치마크)
+def check_v3_records() -> dict:
+    """V3 기간(2027-01-04~) 레코드가 공통 필드를 갖췄는지 검증.
+
+    · 모든 V3 레코드: `slot_id` (예: 2027-01-04T09:00+09:00) 필수.
+    · arm 로그(openai·local)의 status=='ok' 레코드: EW-50 벤치마크(ew50_return) 필수.
+    · research_log(폴리)의 국내 정규장 계열 market 레코드: ew50_return(또는 benchmark.ew50_return) 필수.
+    """
+    start = parse_ts(V3_START_TS)
+    out = {"ok": True, "v3_start_kst": V3_START_TS, "v3_records": 0, "records_by_file": {},
+           "missing_slot_id": [], "missing_benchmark": []}
+    for rel in TARGET_FILES:
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        records, _, _ = read_jsonl(path)
+        is_arm_log = ("openai" in rel) or ("local_llm" in rel)
+        n_v3 = 0
+        for idx, rec in enumerate(records):
+            dt = parse_ts(rec.get("timestamp_kst") or rec.get("source_timestamp_kst"))
+            if dt is None or dt < start:
+                continue
+            n_v3 += 1
+            ts = rec.get("timestamp_kst") or rec.get("source_timestamp_kst")
+            if not slot_utils.is_valid_slot_id(rec.get("slot_id")):
+                out["missing_slot_id"].append({"file": rel, "record_index": idx,
+                                                "timestamp_kst": ts, "slot_id": rec.get("slot_id")})
+            if is_arm_log:
+                needs_benchmark = str(rec.get("status") or "").lower() == "ok"
+            else:
+                market = str(rec.get("market") or "").upper()
+                needs_benchmark = market in KR_BENCHMARK_MARKETS
+            if needs_benchmark:
+                bm = rec.get("benchmark") if isinstance(rec.get("benchmark"), dict) else {}
+                val = rec.get("ew50_return", bm.get("ew50_return"))
+                if not isinstance(val, (int, float)) or isinstance(val, bool):
+                    out["missing_benchmark"].append({"file": rel, "record_index": idx, "timestamp_kst": ts,
+                                                    "market": rec.get("market"), "ew50_return": val})
+        out["records_by_file"][rel] = n_v3
+        out["v3_records"] += n_v3
+    out["missing_slot_id_count"] = len(out["missing_slot_id"])
+    out["missing_benchmark_count"] = len(out["missing_benchmark"])
+    out["ok"] = not out["missing_slot_id"] and not out["missing_benchmark"]
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -707,9 +812,12 @@ def build_manifest(now: datetime) -> dict:
     files = [inspect_jsonl(p, prev_files) for p in TARGET_FILES]
     files.append(inspect_json_doc(UNIVERSE_PATH, prev_files))
 
-    records, _, _ = read_jsonl(ROOT / TARGET_FILES[0])
+    records = []
+    if TARGET_FILES:
+        records, _, _ = read_jsonl(ROOT / TARGET_FILES[0])
     track = recompute_1h(records)
     snapshots = inspect_snapshots()
+    v3_records = check_v3_records()
 
     json_errors = sum(f.get("json_error_count", 0) for f in files if f["kind"] == "jsonl")
     json_errors += sum(1 for f in files if f["kind"] == "json" and f.get("json_error"))
@@ -733,11 +841,24 @@ def build_manifest(now: datetime) -> dict:
             "states": append_states,
             "rewritten": append_violations,
         },
-        "snapshots_valid": {"ok": not snapshots["errors"], "errors": len(snapshots["errors"])},
+        "snapshots_valid": {"ok": not snapshots["errors"], "errors": len(snapshots["errors"]),
+                            "v3_count": snapshots.get("v3_count", 0),
+                            "v3_valid": snapshots.get("v3_valid_count", 0),
+                            "legacy_v1_count": snapshots.get("legacy_v1_count", 0)},
+        # V3 게이트(2026-12-19): 2027-01-04~ 레코드는 slot_id·EW-50 벤치마크가 없으면 FAIL
+        "v3_record_conformance": {
+            "ok": v3_records["ok"],
+            "v3_records": v3_records["v3_records"],
+            "missing_slot_id": v3_records["missing_slot_id_count"],
+            "missing_benchmark": v3_records["missing_benchmark_count"],
+        },
     }
+    # overall_ok 버그 수정(2026-12-19): 스냅샷 스키마 FAIL 과 V3 레코드 미준수를
+    # 종합(overall_ok)에서 빠뜨리지 않는다. (2026-12까지는 snapshots_valid FAIL 여도 True 였음)
     hard_ok = all(
         checks[k]["ok"]
-        for k in ("json_syntax", "timestamp_unique", "timestamp_monotonic", "timestamp_present")
+        for k in ("json_syntax", "timestamp_unique", "timestamp_monotonic", "timestamp_present",
+                  "snapshots_valid", "v3_record_conformance")
     )
 
     manifest = {
@@ -750,6 +871,7 @@ def build_manifest(now: datetime) -> dict:
             "커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다."
         ),
         "overall_ok": hard_ok,
+        "v3_gate": {"start_kst": V3_START_TS, "records": v3_records},
         "checks": checks,
         "files": files,
         "snapshots": snapshots,
@@ -830,10 +952,20 @@ def print_summary(manifest: dict) -> None:
         print("  " + pad(f["path"], 50) + pad(ap.get("status", "-"), 18) + ap.get("detail", ""))
 
     snap = manifest["snapshots"]
-    print(f"\n[3] 원시 시세 스냅샷: {snap['count']}건" + ("" if snap.get("errors") else " (검증 통과)"))
+    print(f"\n[3] 원시 시세 스냅샷: 총 {snap['count']}건 — V3 {snap.get('v3_valid_count', 0)}/{snap.get('v3_count', 0)} 통과, "
+          f"legacy_v1 {snap.get('legacy_v1_count', 0)}건(2026-12 파일럿·보존)")
     if snap.get("errors"):
         for msg in snap["errors"][:10]:
             print(f"  ! {msg}")
+    lb = snap.get("latest_benchmark")
+    if lb:
+        print(f"  최신 EW-50 벤치마크: slot={lb.get('slot_id')} ew50_return={lb.get('ew50_return')}% "
+              f"kospi={lb.get('kospi_change_pct')}% kosdaq={lb.get('kosdaq_change_pct')}%")
+    v3g = manifest.get("v3_gate") or {}
+    if v3g:
+        rec = v3g.get("records") or {}
+        print(f"  V3 레코드 구속 검증({v3g.get('start_kst')}~): V3 레코드 {rec.get('v3_records', 0)}건 / "
+              f"slot_id 누락 {rec.get('missing_slot_id_count', 0)} / EW-50 누락 {rec.get('missing_benchmark_count', 0)}")
 
     tr = manifest["track_recalculation"]
     print(f"\n[4] 1시간 뒤 검증 재계산 (단일 진실: {tr['source']})")

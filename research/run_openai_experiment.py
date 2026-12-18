@@ -65,6 +65,9 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import supply_kis  # noqa: E402
+# V3 공통 필드 유틸리티 (2026-12-19): 정시 슬롯 ID · EW-50 벤치마크
+import ew_benchmark  # noqa: E402
+import slot_utils  # noqa: E402
 
 # ---------------------------------------------------------------- 고정 상수 (동결)
 MODEL_ID = "gpt-5.4-mini"          # Treatment 1 모델 ID — 변경 금지(동결)
@@ -721,6 +724,11 @@ def base_record(now: datetime, universe: dict, hashes: dict, arm: str = EXPERIME
         "max_output_tokens_requested": MAX_OUTPUT_TOKENS,
         "timestamp_kst": now.isoformat(timespec="seconds"),
         "timestamp_utc": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        # V3 슬롯 ID(2026-12-19): 실행 지터가 있어도 같은 정시 라운드로 1:1 매칭한다.
+        **slot_utils.slot_fields(now, "KR_REGULAR"),
+        # V3 실험군 구분: 이 스크립트는 논문 비교용 V3-Baseline 만 생산한다.
+        # 적중률 개선·사업화 트랙(V3-Alpha)은 별도 arm ID·별도 로그로 분리한다(EXPERIMENT_PROTOCOL_V3 §6).
+        "protocol_track": "V3-Baseline",
         "universe_count": int(universe.get("count") or len(universe["stocks"])),
         "hashes": hashes,
     }
@@ -867,6 +875,11 @@ def main(argv: list[str] | None = None) -> int:
     hashes["prompt_sha256"] = sha256_text(system + "\n\n" + user)
     hashes["system_prompt_sha256"] = sha256_text(system)
 
+    # V3 벤치마크(2026-12-19): 매 실행의 EW-50(고정 50종목 동일가중) 수익률·지수 등락률을
+    # 같은 로그에 저장한다. 채점 시 선택 알파 = arm 수익률 − ew50_return.
+    benchmark = ew_benchmark.benchmark_block(quotes, indices, universe)
+    bm_fields = ew_benchmark.benchmark_fields(benchmark)
+
     input_summary = {
         "universe_count": len(universe["stocks"]),
         "quotes_collected": len(quotes),
@@ -907,7 +920,10 @@ def main(argv: list[str] | None = None) -> int:
             "indices": indices,
             "quotes": quotes,
             "news": news,
+            "benchmark": benchmark,
+            **bm_fields,
             "supply": supply,   # 장중 가집계(잠정 수급) 원본 — 미제공 시 available=False와 사유
+            "regime": ew_benchmark.regime_snapshot(quotes, indices, supply, None),
             "determinism": {
                 "temperature_requested": TEMPERATURE,
                 "seed_requested": SEED,
@@ -955,6 +971,9 @@ def main(argv: list[str] | None = None) -> int:
         "indices": indices,
         "quotes": queries_compact(quotes, universe),
         "news": news,
+        # V3 벤치마크(2026-12-19): EW-50 동일가중 수익률·지수 등락률 (선택 알파 기준)
+        "benchmark": benchmark,
+        **bm_fields,
         # ── 장중 외인·기관 가집계(잠정 수급) — V2 입력 조건 (2026-12-12)
         # 원자료(종목별 수량)와 수집 메타데이터를 분리해 남긴다. 로컬 LLM 재주입은 이 로그의
         # system/user 프롬프트를 그대로 쓰므로 별도 작업 없이 **같은 가집계 입력**을 받는다.
@@ -1042,6 +1061,8 @@ def main(argv: list[str] | None = None) -> int:
         for p in picks
         if isinstance(p, dict)
     ]
+    # 원자료 레짐 지표 (사후 분석용): 시장 폭·수급 합계·확신도 분포
+    record["regime"] = ew_benchmark.regime_snapshot(quotes, indices, supply, record["picks_snapshot"])
 
     # Deterministic Replay 결과 기록 (같은 입력 재주입 → 같은 출력인가)
     if replay_source is not None:
