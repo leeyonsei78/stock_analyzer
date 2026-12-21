@@ -1,0 +1,595 @@
+{
+  "schema_version": "v3",
+  "snapshot_id": "2026-12-21T16:03:58+09:00_KR_CLOSE",
+  "captured_at_kst": "2026-12-21T16:03:58+09:00",
+  "slot_id": "2026-12-21T16:00+09:00",
+  "slot_status": "canonical",
+  "slot_minute_offset": 4,
+  "market": "KR_CLOSE",
+  "session": "close",
+  "price_basis": "official_close",
+  "source": "stock_analyzer V3 snapshot_writer",
+  "indices": {
+    "KOSPI": {
+      "level": 5290.34,
+      "change_pct": 2.72
+    },
+    "KOSDAQ": {
+      "level": 759.19,
+      "change_pct": 1.64
+    }
+  },
+  "quotes": {
+    "005930": {
+      "name": "삼성전자",
+      "price": 185600.0,
+      "change_pct": 4.21,
+      "price_basis": "official_close",
+      "official_close": 185600.0,
+      "nxt_price": null,
+      "chg_pct": 4.21
+    },
+    "000660": {
+      "name": "SK하이닉스",
+      "price": 1247000.0,
+      "change_pct": 1.8,
+      "price_basis": "official_close",
+      "official_close": 1247000.0,
+      "nxt_price": null,
+      "chg_pct": 1.8
+    },
+    "035420": {
+      "name": "NAVER",
+      "price": 156600.0,
+      "change_pct": 3.78,
+      "price_basis": "official_close",
+      "official_close": 156600.0,
+      "nxt_price": null,
+      "chg_pct": 3.78
+    },
+    "051910": {
+      "name": "LG화학",
+      "price": 265500.0,
+      "change_pct": -0.56,
+      "price_basis": "official_close",
+      "official_close": 265500.0,
+      "nxt_price": null,
+      "chg_pct": -0.56
+    },
+    "005380": {
+      "name": "현대차",
+      "price": 314000.0,
+      "change_pct": 15.23,
+      "price_basis": "official_close",
+      "official_close": 314000.0,
+      "nxt_price": null,
+      "chg_pct": 15.23
+    },
+    "207940": {
+      "name": "삼성바이오로직스",
+      "price": 1365000.0,
+      "change_pct": -0.87,
+      "price_basis": "official_close",
+      "official_close": 1365000.0,
+      "nxt_price": null,
+      "chg_pct": -0.87
+    },
+    "105560": {
+      "name": "KB금융",
+      "price": 140200.0,
+      "change_pct": 1.96,
+      "price_basis": "official_close",
+      "official_close": 140200.0,
+      "nxt_price": null,
+      "chg_pct": 1.96
+    },
+    "005490": {
+      "name": "POSCO홀딩스",
+      "price": 273500.0,
+      "change_pct": -0.18,
+      "price_basis": "official_close",
+      "official_close": 273500.0,
+      "nxt_price": null,
+      "chg_pct": -0.18
+    },
+    "012450": {
+      "name": "한화에어로스페이스",
+      "price": 699000.0,
+      "change_pct": 11.48,
+      "price_basis": "official_close",
+      "official_close": 699000.0,
+      "nxt_price": null,
+      "chg_pct": 11.48
+    },
+    "035720": {
+      "name": "카카오",
+      "price": 30350.0,
+      "change_pct": 3.76,
+      "price_basis": "official_close",
+      "official_close": 30350.0,
+      "nxt_price": null,
+      "chg_pct": 3.76
+    },
+    "009540": {
+      "name": "HD한국조선해양",
+      "price": 261500.0,
+      "change_pct": 3.56,
+      "price_basis": "official_close",
+      "official_close": 261500.0,
+      "nxt_price": null,
+      "chg_pct": 3.56
+    },
+    "034020": {
+      "name": "두산에너빌리티",
+      "price": 51900.0,
+      "change_pct": 2.98,
+      "price_basis": "official_close",
+      "official_close": 51900.0,
+      "nxt_price": null,
+      "chg_pct": 2.98
+    },
+    "041190": {
+      "name": "우리기술투자",
+      "price": 4080.0,
+      "change_pct": 3.03,
+      "price_basis": "official_close",
+      "official_close": 4080.0,
+      "nxt_price": null,
+      "chg_pct": 3.03
+    },
+    "277810": {
+      "name": "레인보우로보틱스",
+      "price": 548000.0,
+      "change_pct": 3.98,
+      "price_basis": "official_close",
+      "official_close": 548000.0,
+      "nxt_price": null,
+      "chg_pct": 3.98
+    },
+    "377300": {
+      "name": "카카오페이",
+      "price": 33500.0,
+      "change_pct": 0.15,
+      "price_basis": "official_close",
+      "official_close": 33500.0,
+      "nxt_price": null,
+      "chg_pct": 0.15
+    },
+    "132030": {
+      "name": "KODEX 골드선물(H)",
+      "price": 20340.0,
+      "change_pct": -0.32,
+      "price_basis": "official_close",
+      "official_close": 20340.0,
+      "nxt_price": null,
+      "chg_pct": -0.32
+    },
+    "017670": {
+      "name": "SK텔레콤",
+      "price": 73600.0,
+      "change_pct": 1.52,
+      "price_basis": "official_close",
+      "official_close": 73600.0,
+      "nxt_price": null,
+      "chg_pct": 1.52
+    },
+    "010950": {
+      "name": "S-Oil",
+      "price": 94500.0,
+      "change_pct": 1.39,
+      "price_basis": "official_close",
+      "official_close": 94500.0,
+      "nxt_price": null,
+      "chg_pct": 1.39
+    },
+    "090430": {
+      "name": "아모레퍼시픽",
+      "price": 133900.0,
+      "change_pct": -2.26,
+      "price_basis": "official_close",
+      "official_close": 133900.0,
+      "nxt_price": null,
+      "chg_pct": -2.26
+    },
+    "352820": {
+      "name": "하이브",
+      "price": 170100.0,
+      "change_pct": 0.18,
+      "price_basis": "official_close",
+      "official_close": 170100.0,
+      "nxt_price": null,
+      "chg_pct": 0.18
+    },
+    "000270": {
+      "name": "기아",
+      "price": 103200.0,
+      "change_pct": 7.17,
+      "price_basis": "official_close",
+      "official_close": 103200.0,
+      "nxt_price": null,
+      "chg_pct": 7.17
+    },
+    "012330": {
+      "name": "현대모비스",
+      "price": 447000.0,
+      "change_pct": 8.5,
+      "price_basis": "official_close",
+      "official_close": 447000.0,
+      "nxt_price": null,
+      "chg_pct": 8.5
+    },
+    "006400": {
+      "name": "삼성SDI",
+      "price": 470000.0,
+      "change_pct": 0.0,
+      "price_basis": "official_close",
+      "official_close": 470000.0,
+      "nxt_price": null,
+      "chg_pct": 0.0
+    },
+    "373220": {
+      "name": "LG에너지솔루션",
+      "price": 352000.0,
+      "change_pct": -0.14,
+      "price_basis": "official_close",
+      "official_close": 352000.0,
+      "nxt_price": null,
+      "chg_pct": -0.14
+    },
+    "247540": {
+      "name": "에코프로비엠",
+      "price": 100000.0,
+      "change_pct": 0.81,
+      "price_basis": "official_close",
+      "official_close": 100000.0,
+      "nxt_price": null,
+      "chg_pct": 0.81
+    },
+    "009150": {
+      "name": "삼성전기",
+      "price": 1000000.0,
+      "change_pct": 2.35,
+      "price_basis": "official_close",
+      "official_close": 1000000.0,
+      "nxt_price": null,
+      "chg_pct": 2.35
+    },
+    "042700": {
+      "name": "한미반도체",
+      "price": 179800.0,
+      "change_pct": 1.12,
+      "price_basis": "official_close",
+      "official_close": 179800.0,
+      "nxt_price": null,
+      "chg_pct": 1.12
+    },
+    "058470": {
+      "name": "리노공업",
+      "price": 55300.0,
+      "change_pct": 1.1,
+      "price_basis": "official_close",
+      "official_close": 55300.0,
+      "nxt_price": null,
+      "chg_pct": 1.1
+    },
+    "007660": {
+      "name": "이수페타시스",
+      "price": 79100.0,
+      "change_pct": 1.8,
+      "price_basis": "official_close",
+      "official_close": 79100.0,
+      "nxt_price": null,
+      "chg_pct": 1.8
+    },
+    "066570": {
+      "name": "LG전자",
+      "price": 168600.0,
+      "change_pct": 4.27,
+      "price_basis": "official_close",
+      "official_close": 168600.0,
+      "nxt_price": null,
+      "chg_pct": 4.27
+    },
+    "011070": {
+      "name": "LG이노텍",
+      "price": 340000.0,
+      "change_pct": 5.43,
+      "price_basis": "official_close",
+      "official_close": 340000.0,
+      "nxt_price": null,
+      "chg_pct": 5.43
+    },
+    "402340": {
+      "name": "SK스퀘어",
+      "price": 734000.0,
+      "change_pct": 3.09,
+      "price_basis": "official_close",
+      "official_close": 734000.0,
+      "nxt_price": null,
+      "chg_pct": 3.09
+    },
+    "259960": {
+      "name": "크래프톤",
+      "price": 191300.0,
+      "change_pct": -2.05,
+      "price_basis": "official_close",
+      "official_close": 191300.0,
+      "nxt_price": null,
+      "chg_pct": -2.05
+    },
+    "068270": {
+      "name": "셀트리온",
+      "price": 207500.0,
+      "change_pct": -1.89,
+      "price_basis": "official_close",
+      "official_close": 207500.0,
+      "nxt_price": null,
+      "chg_pct": -1.89
+    },
+    "196170": {
+      "name": "알테오젠",
+      "price": 182300.0,
+      "change_pct": -0.05,
+      "price_basis": "official_close",
+      "official_close": 182300.0,
+      "nxt_price": null,
+      "chg_pct": -0.05
+    },
+    "055550": {
+      "name": "신한지주",
+      "price": 83600.0,
+      "change_pct": 1.21,
+      "price_basis": "official_close",
+      "official_close": 83600.0,
+      "nxt_price": null,
+      "chg_pct": 1.21
+    },
+    "086790": {
+      "name": "하나금융지주",
+      "price": 110800.0,
+      "change_pct": 1.09,
+      "price_basis": "official_close",
+      "official_close": 110800.0,
+      "nxt_price": null,
+      "chg_pct": 1.09
+    },
+    "138040": {
+      "name": "메리츠금융지주",
+      "price": 129000.0,
+      "change_pct": 1.98,
+      "price_basis": "official_close",
+      "official_close": 129000.0,
+      "nxt_price": null,
+      "chg_pct": 1.98
+    },
+    "032830": {
+      "name": "삼성생명",
+      "price": 284000.0,
+      "change_pct": 7.37,
+      "price_basis": "official_close",
+      "official_close": 284000.0,
+      "nxt_price": null,
+      "chg_pct": 7.37
+    },
+    "006800": {
+      "name": "미래에셋증권",
+      "price": 25900.0,
+      "change_pct": 8.14,
+      "price_basis": "official_close",
+      "official_close": 25900.0,
+      "nxt_price": null,
+      "chg_pct": 8.14
+    },
+    "028260": {
+      "name": "삼성물산",
+      "price": 316000.0,
+      "change_pct": 6.94,
+      "price_basis": "official_close",
+      "official_close": 316000.0,
+      "nxt_price": null,
+      "chg_pct": 6.94
+    },
+    "010130": {
+      "name": "고려아연",
+      "price": 976000.0,
+      "change_pct": -0.1,
+      "price_basis": "official_close",
+      "official_close": 976000.0,
+      "nxt_price": null,
+      "chg_pct": -0.1
+    },
+    "096770": {
+      "name": "SK이노베이션",
+      "price": 93400.0,
+      "change_pct": 1.52,
+      "price_basis": "official_close",
+      "official_close": 93400.0,
+      "nxt_price": null,
+      "chg_pct": 1.52
+    },
+    "329180": {
+      "name": "HD현대중공업",
+      "price": 276000.0,
+      "change_pct": 0.36,
+      "price_basis": "official_close",
+      "official_close": 276000.0,
+      "nxt_price": null,
+      "chg_pct": 0.36
+    },
+    "042660": {
+      "name": "한화오션",
+      "price": 52000.0,
+      "change_pct": -1.89,
+      "price_basis": "official_close",
+      "official_close": 52000.0,
+      "nxt_price": null,
+      "chg_pct": -1.89
+    },
+    "064350": {
+      "name": "현대로템",
+      "price": 70000.0,
+      "change_pct": 3.55,
+      "price_basis": "official_close",
+      "official_close": 70000.0,
+      "nxt_price": null,
+      "chg_pct": 3.55
+    },
+    "079550": {
+      "name": "LIG디펜스앤에어로스페이스",
+      "price": 418500.0,
+      "change_pct": 7.31,
+      "price_basis": "official_close",
+      "official_close": 418500.0,
+      "nxt_price": null,
+      "chg_pct": 7.31
+    },
+    "298040": {
+      "name": "효성중공업",
+      "price": 2224000.0,
+      "change_pct": 1.6,
+      "price_basis": "official_close",
+      "official_close": 2224000.0,
+      "nxt_price": null,
+      "chg_pct": 1.6
+    },
+    "010120": {
+      "name": "LS ELECTRIC",
+      "price": 156700.0,
+      "change_pct": 1.16,
+      "price_basis": "official_close",
+      "official_close": 156700.0,
+      "nxt_price": null,
+      "chg_pct": 1.16
+    },
+    "267260": {
+      "name": "HD현대일렉트릭",
+      "price": 571000.0,
+      "change_pct": 4.01,
+      "price_basis": "official_close",
+      "official_close": 571000.0,
+      "nxt_price": null,
+      "chg_pct": 4.01
+    }
+  },
+  "news": [
+    "코스피 기관 1조4379억 순매수로 5290.34(+2.72%) 마감",
+    "12월 1~20일 수출 +83.5%(반도체 +237.3%)",
+    "CES 2027 로보틱스·보안·조선 순환매 강세"
+  ],
+  "universe_sha256": "4484a287692f862d8a3ef1b73db247ab80b59f3b59f8ae8c3aa6ebff4231d9e9",
+  "prompt_version": "v2-alpha-filter",
+  "benchmark": {
+    "ew50_return": 2.6116,
+    "ew50_level": 1026.116,
+    "ew50_n": 50,
+    "ew50_missing": [],
+    "kospi_level": 5290.34,
+    "kospi_change_pct": 2.72,
+    "kosdaq_level": 759.19,
+    "kosdaq_change_pct": 1.64
+  },
+  "official_close": {
+    "005930": 185600.0,
+    "000660": 1247000.0,
+    "035420": 156600.0,
+    "051910": 265500.0,
+    "005380": 314000.0,
+    "207940": 1365000.0,
+    "105560": 140200.0,
+    "005490": 273500.0,
+    "012450": 699000.0,
+    "035720": 30350.0,
+    "009540": 261500.0,
+    "034020": 51900.0,
+    "041190": 4080.0,
+    "277810": 548000.0,
+    "377300": 33500.0,
+    "132030": 20340.0,
+    "017670": 73600.0,
+    "010950": 94500.0,
+    "090430": 133900.0,
+    "352820": 170100.0,
+    "000270": 103200.0,
+    "012330": 447000.0,
+    "006400": 470000.0,
+    "373220": 352000.0,
+    "247540": 100000.0,
+    "009150": 1000000.0,
+    "042700": 179800.0,
+    "058470": 55300.0,
+    "007660": 79100.0,
+    "066570": 168600.0,
+    "011070": 340000.0,
+    "402340": 734000.0,
+    "259960": 191300.0,
+    "068270": 207500.0,
+    "196170": 182300.0,
+    "055550": 83600.0,
+    "086790": 110800.0,
+    "138040": 129000.0,
+    "032830": 284000.0,
+    "006800": 25900.0,
+    "028260": 316000.0,
+    "010130": 976000.0,
+    "096770": 93400.0,
+    "329180": 276000.0,
+    "042660": 52000.0,
+    "064350": 70000.0,
+    "079550": 418500.0,
+    "298040": 2224000.0,
+    "010120": 156700.0,
+    "267260": 571000.0
+  },
+  "nxt": {
+    "005930": null,
+    "000660": null,
+    "035420": null,
+    "051910": null,
+    "005380": null,
+    "207940": null,
+    "105560": null,
+    "005490": null,
+    "012450": null,
+    "035720": null,
+    "009540": null,
+    "034020": null,
+    "041190": null,
+    "277810": null,
+    "377300": null,
+    "132030": null,
+    "017670": null,
+    "010950": null,
+    "090430": null,
+    "352820": null,
+    "000270": null,
+    "012330": null,
+    "006400": null,
+    "373220": null,
+    "247540": null,
+    "009150": null,
+    "042700": null,
+    "058470": null,
+    "007660": null,
+    "066570": null,
+    "011070": null,
+    "402340": null,
+    "259960": null,
+    "068270": null,
+    "196170": null,
+    "055550": null,
+    "086790": null,
+    "138040": null,
+    "032830": null,
+    "006800": null,
+    "028260": null,
+    "010130": null,
+    "096770": null,
+    "329180": null,
+    "042660": null,
+    "064350": null,
+    "079550": null,
+    "298040": null,
+    "010120": null,
+    "267260": null
+  }
+}
