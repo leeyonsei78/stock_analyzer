@@ -165,9 +165,19 @@ def _write_local_cache(token: str, expires: str) -> None:
 
 
 def _supabase_token() -> Optional[str]:
-    """stock-monitor와 같은 Supabase 토큰 캐시 재사용(선택). 실패는 조용히 무시."""
+    """stock-monitor와 같은 Supabase 토큰 캐시 재사용.
+
+    2026-12-21 수정 — 이 조회가 실패하면 아래 get_token()이 **매 실행마다 새 토큰을 발급**한다
+    (KIS 알림톡 발송). 그런데 실패 원인이 조용히 묻혀(return None) 원인을 알 수 없었으므로,
+    이제는 사유를 한 줄 찍는다. GitHub Actions 로그에서 이 줄이 보이면 stock_analyzer 저장소
+    Secrets 에 SUPABASE_URL·SUPABASE_KEY 가 비어 있다는 뜻이다.
+    """
     url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY")
     if not url or not key:
+        print(
+            "[warn] SUPABASE_URL/SUPABASE_KEY 미설정 — Supabase 토큰 캐시를 건너뜁니다 "
+            "(매 실행 새 KIS 토큰 발급 원인)"
+        )
         return None
     try:
         req = urllib.request.Request(
@@ -180,7 +190,7 @@ def _supabase_token() -> Optional[str]:
             return None
         raw = str(rows[0].get("access_token") or "")
         expires_at = str(rows[0].get("expires_at") or "")
-        if expires_at and expires_at <= datetime.now(timezone.utc).isoformat():
+        if expires_at and _is_expired(expires_at):
             return None
         env, token = None, raw
         if ":" in raw:
@@ -190,8 +200,49 @@ def _supabase_token() -> Optional[str]:
         if env == "mock":      # 모의투자 토큰은 실전 도메인에서 쓸 수 없다
             return None
         return token or None
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] Supabase 토큰 캐시 조회 실패 — 새로 발급합니다: {type(e).__name__}: {e}")
         return None
+
+
+def _is_expired(expires_at: str) -> bool:
+    """expires_at 문자열이 이미 지났는지. ISO(+00:00) 파싱을 우선하고, 실패하면 문자열 비교."""
+    try:
+        dt = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt <= datetime.now(timezone.utc)
+    except Exception:  # noqa: BLE001
+        return expires_at <= datetime.now(timezone.utc).isoformat()
+
+
+def _save_supabase_token(token: str, expires_at_utc: str) -> bool:
+    """이 모듈이 새로 발급한 토큰을 stock-monitor와 공유하는 Supabase 캐시에 저장한다.
+
+    stock-monitor의 `save_access_token()`과 같은 테이블·형식(id=1, `real:` 접두어)을 쓴다.
+    이렇게 해야 supply_kis가 먼저 발급한 날에도 이후 실행과 stock-monitor가 그 토큰을 재사용한다.
+    """
+    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY")
+    if not url or not key:
+        return False
+    payload = [{"id": 1, "access_token": f"real:{token}", "expires_at": expires_at_utc}]
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/rest/v1/stock_kis_token_cache",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        method="POST",
+        headers={
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return 200 <= resp.status < 300
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] Supabase 토큰 캐시 저장 실패: {type(e).__name__}: {e}")
+        return False
 
 
 def get_token(base_url: str, timeout: float = REQUEST_TIMEOUT) -> tuple[Optional[str], str]:
@@ -220,6 +271,12 @@ def get_token(base_url: str, timeout: float = REQUEST_TIMEOUT) -> tuple[Optional
                 kst_now() + timedelta(hours=23)
             ).strftime("%Y-%m-%d %H:%M:%S")
             _write_local_cache(body["access_token"], expires)
+            # 2026-12-21: 발급한 토큰을 Supabase 캐시에도 저장해 다음 실행·stock-monitor가 재사용
+            # (아침 1회 발급으로 끝나게 — 매시간 발급/알림톡 반복 방지)
+            _save_supabase_token(
+                body["access_token"],
+                (kst_now() + timedelta(hours=23)).astimezone(timezone.utc).isoformat(),
+            )
             return body["access_token"], "issued"
         code = str(body.get("error_code") or body.get("msg_cd") or "")
         msg = str(body.get("error_description") or body.get("msg1") or body.get("error") or "")[:200]

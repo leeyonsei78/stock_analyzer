@@ -254,6 +254,115 @@ class TestFetch(SupplyTestBase):
         self.assertEqual([r for r in server.requests if r["method"] == "POST"], [])
 
 
+class MockSupabase:
+    """stock_kis_token_cache 테이블을 흉내내는 로컬 서버 (GET 조회·POST upsert)."""
+
+    def __init__(self, rows=None):
+        self.rows = rows or []
+        self.requests: list[dict] = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def _send(self, status: int, payload=None, body: bytes | None = None):
+                raw = body if body is not None else json.dumps(payload or [], ensure_ascii=False).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self):  # noqa: N802
+                parsed = urllib.parse.urlparse(self.path)
+                outer.requests.append({"method": "GET", "path": parsed.path, "query": parsed.query,
+                                       "apikey": self.headers.get("apikey")})
+                if parsed.path == "/rest/v1/stock_kis_token_cache":
+                    self._send(200, outer.rows)
+                    return
+                self._send(404, {"error": "not found"})
+
+            def do_POST(self):  # noqa: N802
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                outer.requests.append({"method": "POST", "path": self.path, "body": body,
+                                       "prefer": self.headers.get("Prefer")})
+                outer.rows = body
+                self._send(201, body)
+
+            def log_message(self, *args):
+                return
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self.httpd.server_address[1]
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+
+    @property
+    def base_url(self):
+        return f"http://127.0.0.1:{self.port}"
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class TestSupabaseTokenCache(SupplyTestBase):
+    """2026-12-21 — Supabase 토큰 캐시로 '아침 1회 발급 → 당일 재사용'이 되는지."""
+
+    def _start_supabase(self, rows=None):
+        s = MockSupabase(rows=rows)
+        self.addCleanup(s.close)
+        os.environ["SUPABASE_URL"] = s.base_url
+        os.environ["SUPABASE_KEY"] = "test-supabase-key"
+        return s
+
+    def test_reads_token_from_supabase_without_issuing(self):
+        supabase = self._start_supabase([{
+            "access_token": "real:db-token",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=20)).isoformat(),
+        }])
+        server = self.start(estimate_map=DEFAULT_ESTIMATE)
+        res = supply_kis.fetch_provisional_supply(
+            [{"ticker": "005930"}], now=MONDAY_INTRADAY, base_url=server.base_url
+        )
+        self.assertEqual(res["token_source"], "supabase")
+        self.assertTrue(res["available"])
+        self.assertEqual([r for r in server.requests if r["method"] == "POST"], [])
+        gets = [r for r in server.requests if r["method"] == "GET"]
+        self.assertTrue(all(r["authorization"] == "Bearer db-token" for r in gets))
+        self.assertTrue(any(r["path"] == "/rest/v1/stock_kis_token_cache" for r in supabase.requests))
+        self.assertTrue(all(r["apikey"] == "test-supabase-key" for r in supabase.requests))
+
+    def test_expired_supabase_token_is_ignored_and_new_one_saved(self):
+        supabase = self._start_supabase([{
+            "access_token": "real:old-token",
+            "expires_at": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(),
+        }])
+        server = self.start(estimate_map=DEFAULT_ESTIMATE)
+        res = supply_kis.fetch_provisional_supply(
+            [{"ticker": "005930"}], now=MONDAY_INTRADAY, base_url=server.base_url
+        )
+        self.assertEqual(res["token_source"], "issued")
+        posts = [r for r in supabase.requests if r["method"] == "POST"]
+        self.assertEqual(len(posts), 1)
+        body = posts[0]["body"]
+        self.assertEqual(body[0]["id"], 1)
+        self.assertEqual(body[0]["access_token"], "real:mock-token")
+        self.assertIn("merge-duplicates", posts[0]["prefer"])
+        self.assertGreater(body[0]["expires_at"], datetime.now(timezone.utc).isoformat())
+
+    def test_missing_supabase_env_prints_reason(self):
+        server = self.start(estimate_map=DEFAULT_ESTIMATE)
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            res = supply_kis.fetch_provisional_supply(
+                [{"ticker": "005930"}], now=MONDAY_INTRADAY, base_url=server.base_url
+            )
+        self.assertEqual(res["token_source"], "issued")
+        self.assertIn("SUPABASE_URL/SUPABASE_KEY 미설정", buf.getvalue())
+
+
 class TestParseRows(unittest.TestCase):
     def test_parse_picks_max_slot(self):
         values, slot = supply_kis._parse_rows(DEFAULT_ESTIMATE["005930"])
