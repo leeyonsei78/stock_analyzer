@@ -1,0 +1,85 @@
+{
+  "snapshot_id": "2026-12-23T0600_US_CLOSE",
+  "captured_at_kst": "2026-12-23T06:00:00+09:00",
+  "market": "US_CLOSE",
+  "session": "regular_close_1600ET",
+  "source": "yahoo_finance_chart_api",
+  "prompt_version": "v2-alpha-filter",
+  "indices": {
+    "SP500": {
+      "level": 7318.09,
+      "change_pct": -0.42
+    },
+    "NASDAQ": {
+      "level": 24745.98,
+      "change_pct": -1.08
+    },
+    "DJI": {
+      "level": 49781.88,
+      "change_pct": -0.04
+    },
+    "VIX": {
+      "level": 17.4,
+      "change_pct": 0.06
+    }
+  },
+  "quotes": {
+    "XOM": {
+      "name": "엑슨모빌",
+      "price": 158.7,
+      "chg_pct": 1.8
+    },
+    "COST": {
+      "name": "코스트코",
+      "price": 1047.7,
+      "chg_pct": 1.66
+    },
+    "WMT": {
+      "name": "월마트",
+      "price": 122.94,
+      "chg_pct": 1.05
+    },
+    "JPM": {
+      "name": "JP모건 체이스",
+      "price": 307.6,
+      "chg_pct": 0.55
+    },
+    "AMD": {
+      "name": "AMD",
+      "price": 475.64,
+      "chg_pct": -5.8
+    },
+    "CVX": {
+      "name": "셰브론",
+      "price": 208.34,
+      "chg_pct": 1.98
+    },
+    "COP": {
+      "name": "코노코필립스",
+      "price": 135.27,
+      "chg_pct": 2.19
+    },
+    "GILD": {
+      "name": "길리어드 사이언스",
+      "price": 161.51,
+      "chg_pct": 3.76
+    },
+    "PEP": {
+      "name": "펩시코",
+      "price": 139.21,
+      "chg_pct": 1.74
+    },
+    "MRVL": {
+      "name": "마벨 테크놀로지",
+      "price": 161.53,
+      "chg_pct": -7.64
+    }
+  },
+  "news": [
+    "Stocks snap four-day win streak as chip selloff deepens on China export bill (SOX -4.57%, SMH -4.74%)",
+    "S&P Global downgrades Nvidia to AA- from AA; NVDA -4.60%, AMD -5.80%",
+    "Energy leads (XLE +1.46%) as Brent tops $91 on Strait of Hormuz tanker attacks; WTI $84.48 (+3.1%)",
+    "Gilead tops S&P 500 gainers (+3.76%) after FDA accelerated approval of anito-cel",
+    "Conference Board consumer confidence plunges most since 2020; 10-year yield 5.01%"
+  ]
+}
