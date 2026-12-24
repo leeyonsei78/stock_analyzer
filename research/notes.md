@@ -1,5 +1,10 @@
 # 📊 1시간 단위 주식 추천·검증 추적 기록
 
+## 정정 이력
+- **2026-12-24 17:45 KST — `2026-12-24T15:01:08+09:00` 레코드의 `gpt-5.4-mini` 두 arm 검증값 정정.** 15:01 검증이 14:00 슬롯에 ad_hoc 실행(GitHub cron 지연 발화: 뉴스포함 `14:34:59`·뉴스제외 `14:36:20`)을 기준가로 썼음. 같은 슬롯의 canonical 실행(뉴스포함 `openai_gpt54mini_log.jsonl` `14:01:08`·뉴스제외 `openai_gpt54mini_nonews_log.jsonl` `14:02:51`) 기준으로 재계산(`picks_snapshot.price_at_recommendation` → `dbg/stock1500/data.json` 15:01:17 시세, 코스피 1h +0.33%). 정정 값: 뉴스포함 `4/5`(실수익 4/5)·평균 `+0.37%`·Alpha `+0.04pp` (이전 `0/5`·-0.18%·+0.01pp) / 뉴스제외 `3/5`(실수익 3/5)·평균 `+0.26%`·Alpha `-0.07pp` (이전 `1/5`·-0.20%·+0.14pp). 이전 값은 레코드 `correction.previous`에 보존, 정정 사유·출처는 `correction`에 기록. 당일 누적(정정 후): 뉴스포함 `16/35`(45.7%)·실수익 `15/35`(42.9%)·평균 `-0.10%`·Alpha `-0.01pp`, 뉴스제외 `11/30`(36.7%)·실수익 `10/30`(33.3%)·평균 `-0.29%`·Alpha `-0.20pp`. Track A·B는 변동 없음.
+- **2026-12-24 — 뉴스제외 13:00 슬롯 결측.** 13:00 워크플로(run `51505242467`)에서 뉴스포함은 기록됐으나 `--no-news` 실행이 끝나지 못한 채 잡 제한시간 15분에 13:16 취소. 같은 패턴이 12/23 11:00(run `51223811068`, 뉴스제외 결측)에도 있었음. 워크플로 템플릿 수정(`research/workflows/openai_experiment.yml`, commit `dadc969`): 두 arm 별도 스텝·arm별 `timeout 300`·잡 `timeout-minutes: 25`·`schedule:`(cron) 제거. GitHub 웹 `.github/workflows/openai_experiment.yml`에 붙여넣어야 반영. **검증 규칙: 해당 슬롯은 `slot_status=canonical` 레코드만 사용한다.**
+
+
 ## 사용자 설정 및 보유 종목
 - 대상 시장: 국내 + 미국 주식 모두
 - 보유·관심 종목: 아직 등록된 종목 없음

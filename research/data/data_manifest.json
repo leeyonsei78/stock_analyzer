@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-24T16:03:12+09:00",
+  "generated_at_kst": "2026-12-24T17:38:01+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "652ebbca6cb5962c34802f83f932323686be20c4",
+  "git_head_at_generation": "dadc969f7d9007a4d61628cb82bc6c3b6a5394fd",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "v3_gate": {
@@ -42,15 +42,17 @@
       "missing": 0
     },
     "append_only": {
-      "status": "ok",
+      "status": "violation",
       "states": {
-        "research/data/research_log.jsonl": "unchanged",
+        "research/data/research_log.jsonl": "rewritten",
         "research/data/openai_gpt54mini_log.jsonl": "unchanged",
         "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
         "research/data/local_llm_log.jsonl": "unchanged",
         "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
-      "rewritten": []
+      "rewritten": [
+        "research/data/research_log.jsonl"
+      ]
     },
     "snapshots_valid": {
       "ok": true,
@@ -71,7 +73,7 @@
       "path": "research/data/research_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 748324,
+      "bytes": 751131,
       "records": 217,
       "json_errors": [],
       "json_error_count": 0,
@@ -83,12 +85,12 @@
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "2e52d5b003ce1b3187aef9b3b7dc16a22a754580e774f96864f944f9371cdba8",
-      "prefix_sha256": "0e2fde3c76f3c439bc795d78c1ff512b730bbcb6c67bb25dd0ee9d76859c832f",
+      "sha256": "4997d635d07bc577941f50e9f1f98c99ce08555127feea47df52fed3cd2f1e86",
+      "prefix_sha256": "6f6841b2a9eaab3a642ae068a09762a5b770fac9b8b291e6863943289966c8c2",
       "last_record_sha256": "ff50f63102d63abc1d6e1ed3d9de15926b6c32628922956bbe119c59a5292a70",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "rewritten",
+        "detail": "기존 217건 접두 해시 불일치 → 과거 레코드가 다시 쓰였다"
       },
       "ok": true
     },
@@ -440,7 +442,7 @@
     "blocks_scanned": 181,
     "records_track_b_matches_a": 15,
     "records_with_1h": 131,
-    "excluded_arm_blocks": 16,
+    "excluded_arm_blocks": 18,
     "by_label": {
       "track_a": {
         "items": 320,
@@ -543,6 +545,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-24T16:02:59+09:00"
+    "generated_at_kst": "2026-12-24T16:03:12+09:00"
   }
 }
