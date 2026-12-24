@@ -5,6 +5,16 @@
 #     research/workflows/openai_experiment.yml  →  .github/workflows/openai_experiment.yml
 #   (Pickle의 GitHub App 에 workflows 권한이 없어 .github/workflows/ 에 직접 푸시하지 않았습니다.)
 #
+# ▶ 2026-12-24 변경 (13:00 뉴스제외 누락 사고 후속):
+#    1) 뉴스포함·뉴스제외를 한 스텝에서 이어 돌리던 것을 두 스텝으로 분리하고, 각각
+#       `timeout 300`(5분)을 걸었습니다. 한쪽이 멈춰도 다른 쪽은 기록을 끝냅니다.
+#       (12/24 13:00, 12/23 11:00 에 뉴스포함이 끝난 뒤 뉴스제외가 끝나지 못한 채
+#        잡 타임아웃 15분에 스텝이 취소돼 뉴스제외 기록이 빠졌습니다.)
+#    2) 잡 timeout-minutes 15 → 25.
+#    3) `schedule:`(cron "0 0-6 * * 1-5") 제거. GitHub cron 이 30분 넘게 늦게 깨어나
+#       (12/24 14:34 등) 정각 실행과 겹치는 ad_hoc 레코드를 만들었습니다.
+#       실행은 Pickle 이 평일 09:00~15:00 KST 정각에 workflow_dispatch 로 겁니다.
+#
 # ▶ 2026-12-12 변경: 장중 외국인·기관 수급 가집계(KIS 실계좌)를 프롬프트에 넣기 위해
 #    KIS_APP_KEY / KIS_APP_SECRET 를 Secrets 에서 환경변수로 전달합니다.
 #    (이 두 줄이 없으면 가집계는 "미제공"으로 내려가고 실험은 그대로 돌아갑니다 — 실패하지 않음.)
@@ -16,12 +26,6 @@
 #       KIS_APP_KEY     : 실계좌 AppKey      (선택 — 없으면 수급 가집계만 생략)
 #       KIS_APP_SECRET  : 실계좌 AppSecret   (선택)
 #
-# ▶ 실행 시각
-#     평일 09:00 ~ 15:00 KST 정시, 매시 1회 (UTC 00:00~06:00)
-#     · GitHub cron 은 부하에 따라 수 분 늦게 시작할 수 있습니다. 실제 실행 시각은
-#       로그의 timestamp_kst 에 기록되므로 사후 검증에는 영향이 없습니다.
-#     · 공개 저장소에서 60일간 저장소 활동이 없으면 GitHub 이 스케줄을 자동 비활성화합니다.
-#
 # ▶ 수동 실행
 #     Actions → "OpenAI Fixed-API Experiment (gpt-5.4-mini)" → Run workflow
 #       dry_run = true 로 실행하면 API 키 없이 수집·프롬프트 조립까지만 확인합니다.
@@ -30,9 +34,6 @@
 name: OpenAI Fixed-API Experiment (gpt-5.4-mini)
 
 on:
-  schedule:
-    # 09,10,11,12,13,14,15시 KST (= 00~06시 UTC), 월~금
-    - cron: "0 0-6 * * 1-5"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -50,7 +51,7 @@ concurrency:
 jobs:
   run-experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,7 +64,8 @@ jobs:
           python-version: "3.12"
 
       # 표준 라이브러리만 사용하므로 pip install 단계가 없습니다.
-      - name: Run gpt-5.4-mini experiment
+      # 2026-12-24: 두 arm 을 별도 스텝으로 분리 + 각각 5분 timeout (한쪽 정지가 다른 쪽을 막지 않게)
+      - name: Run gpt-5.4-mini experiment (뉴스포함)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           # 2026-12-12: 장중 외인·기관 수급 가집계(TR HHPTJ04160200, 실계좌 조회 전용)
@@ -79,11 +81,28 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "${DRY_RUN}" = "true" ]; then
-            python research/run_openai_experiment.py --dry-run
-            python research/run_openai_experiment.py --no-news --dry-run
+            timeout 300 python research/run_openai_experiment.py --dry-run \
+              || echo "[warn] 뉴스포함 실행 실패·시간초과 — 뉴스제외 스텝으로 계속"
           else
-            python research/run_openai_experiment.py
-            python research/run_openai_experiment.py --no-news
+            timeout 300 python research/run_openai_experiment.py \
+              || echo "[warn] 뉴스포함 실행 실패·시간초과 — 뉴스제외 스텝으로 계속"
+          fi
+
+      - name: Run gpt-5.4-mini experiment (뉴스제외)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "${DRY_RUN}" = "true" ]; then
+            timeout 300 python research/run_openai_experiment.py --no-news --dry-run \
+              || echo "[warn] 뉴스제외 실행 실패·시간초과"
+          else
+            timeout 300 python research/run_openai_experiment.py --no-news \
+              || echo "[warn] 뉴스제외 실행 실패·시간초과"
           fi
 
       # 실패(error 레코드)도 연구 시계열의 일부이므로 항상 커밋을 시도한다.
