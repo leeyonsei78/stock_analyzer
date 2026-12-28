@@ -24,8 +24,25 @@
   OPENAI_API_KEY=sk-... python research/run_openai_experiment.py
   python research/run_openai_experiment.py --fixture tests/fixtures/market_snapshot_sample.json
   python research/run_openai_experiment.py --log-path /tmp/log.jsonl --fixture ...
-  python research/run_openai_experiment.py --no-supply         # 가집계 빠진 V1 조건 재현/ablation
+  python research/run_openai_experiment.py --no-supply         # Arm 1-NoSupply: 수급 블록을 통째로 뺀 ablation
   python research/run_openai_experiment.py --force-supply --dry-run   # 장외에도 가집계 조회 점검
+
+동결 스냅샷 · 짝지음 ablation (2026-12-28 추가)
+  · `--save-snapshot <path>`: 이 실행에서 수집한 그대로의 시장 스냅샷(quotes·indices·supply·news·
+    슬롯 메타·captured_at_kst·universe_sha256·snapshot_sha256)을 JSON 으로 저장한다.
+  · `--snapshot-file <path>`: 라이브 수집을 건너뛰고 그 스냅샷을 그대로 불러온다(다시 쓰지 않는다).
+    같은 스냅샷을 Arm 1(news+supply)·Arm 1-NoNews(`--no-news`)·Arm 1-NoSupply(`--no-supply`)가
+    공유하므로 시세·지수·시각(as_of)·수급이 바이트 동일하다(파일럿의 39~97초 시세 드리프트 제거).
+    로그 레코드에 `snapshot_sha256`(본문 정규화 JSON 의 SHA-256)과 `reused_snapshot=true/false` 가 남는다.
+  · `--no-supply` 는 수급 가집계 섹션을 사용자 프롬프트에서 통째로 빼고(시스템 프롬프트의 수급 문구·
+    마무리 문장의 수급 언급도 뺀다 — 2026-12-12 이전 V1 템플릿과 바이트 동일), 로그 문맥에서도 제거한다.
+    레코드에 `supply_ablated=true` · `no_supply=true` 가 남고, 별도 로그
+    `research/data/openai_gpt54mini_nosupply_log.jsonl` · 별도 arm ID(`T1-NoSupply-Fixed-API`)로 기록된다.
+  · 세 arm 은 기본 로그 경로가 서로 다르다: openai_gpt54mini_log.jsonl /
+    openai_gpt54mini_nonews_log.jsonl / openai_gpt54mini_nosupply_log.jsonl.
+  python research/run_openai_experiment.py --dry-run --save-snapshot /tmp/snap.json
+  python research/run_openai_experiment.py --dry-run --no-news    --snapshot-file /tmp/snap.json
+  python research/run_openai_experiment.py --dry-run --no-supply  --snapshot-file /tmp/snap.json
 
 수급 가집계 입력 (2026-12-12 추가)
   · 장중(평일 09:40~15:31 KST)에만 실제 조회한다. 주말/장외/키없음/API실패는 `available=False`로
@@ -35,6 +52,8 @@
   · 로그에 `experiment_phase`(v1_confirmed_only / v2_provisional_supply), `supply_data_included`,
     `supply_coverage`, `supply_slot`, `supply`(종목별 가집계) 필드가 남아 V1/V2 표본을 바로 나눌 수 있다.
   · `--no-news`(순수 수치 조건)에도 가집계는 수치 데이터라 포함한다. 가집계까지 빼려면 `--no-supply`를 준다.
+  · 가집계가 없을 때(장외·조회 실패·스냅샷에 없음)는 프롬프트에 "가집계 미제공" 한 줄만 들어간다.
+    `--no-supply` 는 이와 다르다: 수급 섹션 자체가 프롬프트에서 사라진다(Arm 1-NoSupply).
 
 종료 코드
   0  정상(dry-run 포함) — 로그 append 또는 preview 저장 완료
@@ -99,6 +118,27 @@ DEFAULT_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload.json"
 ARM_NONEWS = "T1-NoNews-Fixed-API"
 DEFAULT_NONEWS_LOG_PATH = RESEARCH_DIR / "data" / "openai_gpt54mini_nonews_log.jsonl"
 DEFAULT_NONEWS_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload_nonews.json"
+
+# Arm 1-NoSupply (2026-12-28): Arm 1 과 같은 스냅샷에서 수급 블록만 제거한 짝지음 ablation
+ARM_NOSUPPLY = "T1-NoSupply-Fixed-API"
+DEFAULT_NOSUPPLY_LOG_PATH = RESEARCH_DIR / "data" / "openai_gpt54mini_nosupply_log.jsonl"
+DEFAULT_NOSUPPLY_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload_nosupply.json"
+
+# --no-news 와 --no-supply 를 함께 준 경우(참고용 조합 — V3-Baseline arm 은 아님)
+ARM_NONEWS_NOSUPPLY = "T1-NoNews-NoSupply-Fixed-API"
+DEFAULT_NONEWS_NOSUPPLY_LOG_PATH = RESEARCH_DIR / "data" / "openai_gpt54mini_nonews_nosupply_log.jsonl"
+DEFAULT_NONEWS_NOSUPPLY_PREVIEW_PATH = RESEARCH_DIR / "data" / "dry_run" / "last_payload_nonews_nosupply.json"
+
+# 동결 스냅샷(짝지음 arm 공용 입력) — 2026-12-28
+SNAPSHOT_SCHEMA = "openai_experiment_snapshot/1"
+# 수급 블록을 뺀 프롬프트 템플릿 식별자(Arm 1-NoSupply 전용 · 규칙 파일은 동결 유지)
+PROMPT_TEMPLATE_VERSION_NO_SUPPLY = "v2.1-provisional-supply-ablated"
+RUN_ID_SUFFIX = {
+    EXPERIMENT_ARM: "",
+    ARM_NONEWS: "-nonews",
+    ARM_NOSUPPLY: "-nosupply",
+    ARM_NONEWS_NOSUPPLY: "-nonews-nosupply",
+}
 
 NAVER_POLL = "https://polling.finance.naver.com/api/realtime/domestic"
 NAVER_MOBILE = "https://m.stock.naver.com/api"
@@ -357,13 +397,87 @@ def collect_news(stocks: list[dict], now: datetime, limit: int = MAX_NEWS) -> li
     return ordered[:limit]
 
 
+# ---------------------------------------------------------------- 동결 스냅샷 (짝지음 ablation 공용 입력, 2026-12-28)
+def snapshot_core_hash(doc: dict) -> str:
+    """`snapshot_sha256` 필드를 제외한 스냅샷 본문의 정규화 JSON(정렬 키·공백 없음) SHA-256."""
+    payload = {k: v for k, v in doc.items() if k != "snapshot_sha256"}
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return sha256_text(canonical)
+
+
+def build_snapshot_doc(
+    now: datetime,
+    universe: dict,
+    hashes: dict,
+    quotes: dict,
+    failed_codes: list[str],
+    indices: dict,
+    supply: dict,
+    news: list[dict],
+    source: str = "live",
+) -> dict:
+    """이 실행에서 수집한 시장 스냅샷 원본을 하나의 문서로 묶고 snapshot_sha256 을 붙인다.
+
+    같은 문서를 `--snapshot-file` 로 다시 불러오면 quotes·indices·supply·news·captured_at_kst·
+    슬롯 메타가 바이트 그대로 재사용된다 — Arm 1 / Arm 1-NoNews / Arm 1-NoSupply 가 같은 슬롯의
+    같은 입력을 보게 하기 위함(시세 드리프트 0).
+    """
+    doc = {
+        "schema": SNAPSHOT_SCHEMA,
+        "captured_at_kst": now.isoformat(timespec="seconds"),
+        "captured_at_utc": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        # 슬롯 메타데이터 (slot_utils 공통 스키마 — 로그의 slot_* 필드와 같은 값)
+        **slot_utils.slot_fields(now, "KR_REGULAR"),
+        "market": "KR_REGULAR",
+        "track": TRACK,
+        "prompt_version": PROMPT_VERSION,
+        "universe_sha256": hashes.get("universe_sha256"),
+        "rules_sha256": hashes.get("rules_sha256"),
+        "universe_count": len(universe["stocks"]),
+        "source": source,
+        "quotes": quotes,
+        "quotes_missing": list(failed_codes),
+        "indices": indices,
+        "supply": supply,
+        "news": list(news),
+    }
+    doc["snapshot_sha256"] = snapshot_core_hash(doc)
+    return doc
+
+
+def write_snapshot(doc: dict, path: Path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def load_snapshot(path: Path) -> tuple[dict, str]:
+    """동결 스냅샷 JSON 을 읽고 무결성(재계산 SHA-256)을 확인한다. (문서, snapshot_sha256)"""
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError("스냅샷 JSON 이 객체가 아닙니다")
+    if not isinstance(doc.get("quotes"), dict) or not doc["quotes"]:
+        raise ValueError("스냅샷에 quotes(비어 있지 않은 dict)가 없습니다")
+    if not isinstance(doc.get("indices", {}), dict):
+        raise ValueError("스냅샷의 indices 형식이 dict 가 아닙니다")
+    if slot_utils.parse_ts(doc.get("captured_at_kst")) is None:
+        raise ValueError("스냅샷에 captured_at_kst(ISO-8601)가 없습니다")
+    computed = snapshot_core_hash(doc)
+    stored = doc.get("snapshot_sha256")
+    if stored and stored != computed:
+        raise ValueError(
+            f"snapshot_sha256 불일치: 파일 {stored} != 재계산 {computed} (스냅샷 내용이 바뀌었습니다)"
+        )
+    doc["snapshot_sha256"] = stored or computed
+    return doc, doc["snapshot_sha256"]
+
+
 # ---------------------------------------------------------------- 프롬프트 조립
 SYSTEM_PROMPT_TEMPLATE = """당신은 한국 주식 리서치 실험의 '고정 API 기준선(Treatment 1: LLM-Fixed-API)' 모델입니다.
 당신의 역할은 KOSPI/KOSDAQ 5종목의 1시간 단위 추천이며, 다른 어떤 정보도 쓰지 않습니다.
 
 [입력 사용 범위]
-- 아래 '규칙 스냅샷'과 사용자 메시지의 '시장 스냅샷'(고정 50종목 시세·지수·당일 뉴스 헤드라인·장중 외국인/기관 수급 가집계)만 근거로 판단합니다.
-- '수급 가집계'는 증권사가 장중에 집계한 **잠정치**입니다. 확정치가 아니므로 단독 근거로 쓰지 말고, 시세·거래량과 함께 보조 근거로만 쓰세요. 제공되지 않은 경우(장외·조회 실패)에는 이 항목을 지어내지 마세요.
+{input_scope}
 - 웹 검색·실시간 추가 조회·기억에 의한 시세 추정은 금지입니다. 스냅샷에 없는 종목·수치는 만들지 않습니다.
 
 [하드 제약]
@@ -385,16 +499,22 @@ SYSTEM_PROMPT_TEMPLATE = """당신은 한국 주식 리서치 실험의 '고정 
 {rules}
 """
 
+# 시스템 프롬프트 '입력 사용 범위' 문구 — 수급 블록 포함(기본) / 제거(Arm 1-NoSupply ablation).
+INPUT_SCOPE_WITH_SUPPLY = (
+    "- 아래 '규칙 스냅샷'과 사용자 메시지의 '시장 스냅샷'(고정 50종목 시세·지수·당일 뉴스 헤드라인·장중 외국인/기관 수급 가집계)만 근거로 판단합니다.\n"
+    "- '수급 가집계'는 증권사가 장중에 집계한 **잠정치**입니다. 확정치가 아니므로 단독 근거로 쓰지 말고, 시세·거래량과 함께 보조 근거로만 쓰세요. 제공되지 않은 경우(장외·조회 실패)에는 이 항목을 지어내지 마세요."
+)
+INPUT_SCOPE_NO_SUPPLY = (
+    "- 아래 '규칙 스냅샷'과 사용자 메시지의 '시장 스냅샷'(고정 50종목 시세·지수·당일 뉴스 헤드라인)만 근거로 판단합니다."
+)
+
 USER_PROMPT_TEMPLATE = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버스 = Track B 고정 {count}종목
 
 ## 지수
 {indices_block}
 
 ## 고정 유니버스 시세 (종목코드 오름차순 — 프롬프트 결정성 고정)
-{quotes_block}
-
-## 장중 외국인·기관 수급 가집계 (KIS 추정, 잠정치 — {supply_slot})
-{supply_block}
+{quotes_block}{supply_section}
 
 ## 당일 증시 뉴스 헤드라인 (최신 {news_count}건)
 {news_block}
@@ -402,7 +522,7 @@ USER_PROMPT_TEMPLATE = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버�
 ## 요청
 위 스냅샷만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
 - 오늘 시장에서 실제로 매수 우위로 볼 만한 종목을 우선 고르되, 규칙 스냅샷의 추격매수 필터·오전 과열 방어 규칙을 적용하세요.
-- 시세는 {as_of} 시점 네이버 증권 값이고, 수급 가집계는 같은 시점 무렵의 잠정치입니다(확정치 아님).
+- {price_note}
 """
 
 USER_PROMPT_TEMPLATE_NO_NEWS = """[시장 스냅샷] as_of = {as_of} (KST) / 유니버스 = Track B 고정 {count}종목 (순수 수치 데이터 조건)
@@ -411,15 +531,12 @@ USER_PROMPT_TEMPLATE_NO_NEWS = """[시장 스냅샷] as_of = {as_of} (KST) / 유
 {indices_block}
 
 ## 고정 유니버스 시세 (종목코드 오름차순 — 프롬프트 결정성 고정)
-{quotes_block}
-
-## 장중 외국인·기관 수급 가집계 (KIS 추정, 잠정치 — {supply_slot})
-{supply_block}
+{quotes_block}{supply_section}
 
 ## 요청
-위 스냅샷(지수·고정 유니버스 시세·장중 수급 가집계)만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
+위 스냅샷({snapshot_scope})만 사용해 5종목을 고르고, 지정된 JSON 스키마로만 답하세요.
 - 오늘 시장에서 실제로 매수 우위로 볼 만한 종목을 우선 고르되, 규칙 스냅샷의 추격매수 필터·오전 과열 방어 규칙을 적용하세요.
-- 시세는 {as_of} 시점 네이버 증권 값이고, 수급 가집계는 같은 시점 무렵의 잠정치입니다(확정치 아님).
+- {price_note}
 """
 
 
@@ -459,9 +576,11 @@ def build_prompts(
     now: datetime,
     include_news: bool = True,
     supply: dict | None = None,
+    include_supply: bool = True,
 ) -> tuple[str, str]:
     rules = RULES_PATH.read_text(encoding="utf-8").strip()
-    system = SYSTEM_PROMPT_TEMPLATE.format(prompt_version=PROMPT_VERSION, rules=rules)
+    input_scope = INPUT_SCOPE_WITH_SUPPLY if include_supply else INPUT_SCOPE_NO_SUPPLY
+    system = SYSTEM_PROMPT_TEMPLATE.format(prompt_version=PROMPT_VERSION, rules=rules, input_scope=input_scope)
 
     as_of = now.strftime("%Y-%m-%d %H:%M:%S")
     idx_lines = []
@@ -491,8 +610,18 @@ def build_prompts(
     header = "코드 | 종목명 | 시장 | 섹터 | 현재가 | 당일등락률 | 거래량 | 거래대금 | 플래그"
     quotes_block = header + "\n" + "\n".join(rows)
 
-    supply_slot = (supply or {}).get("slot") or "미제공"
-    supply_block = _supply_block(universe, supply)
+    if include_supply:
+        supply_slot = (supply or {}).get("slot") or "미제공"
+        supply_block = _supply_block(universe, supply)
+        # include_supply=True 일 때의 최종 프롬프트는 2026-12-12~ 템플릿(v2.1)과 바이트 동일하다.
+        supply_section = f"\n\n## 장중 외국인·기관 수급 가집계 (KIS 추정, 잠정치 — {supply_slot})\n{supply_block}"
+        price_note = f"시세는 {as_of} 시점 네이버 증권 값이고, 수급 가집계는 같은 시점 무렵의 잠정치입니다(확정치 아님)."
+        snapshot_scope = "지수·고정 유니버스 시세·장중 수급 가집계"
+    else:
+        # Arm 1-NoSupply(ablation): 수급 섹션을 통째로 뺀다 — 수급 언급·섹션 없음(2026-12-12 이전 V1 템플릿과 동일).
+        supply_section = ""
+        price_note = f"시세는 {as_of} 시점 네이버 증권 값입니다."
+        snapshot_scope = "지수 및 고정 유니버스 시세"
 
     if include_news:
         news_lines = []
@@ -507,10 +636,10 @@ def build_prompts(
             count=len(universe["stocks"]),
             indices_block=indices_block,
             quotes_block=quotes_block,
-            supply_block=supply_block,
-            supply_slot=supply_slot,
+            supply_section=supply_section,
             news_count=len(news),
             news_block=news_block,
+            price_note=price_note,
         )
     else:
         user = USER_PROMPT_TEMPLATE_NO_NEWS.format(
@@ -518,8 +647,9 @@ def build_prompts(
             count=len(universe["stocks"]),
             indices_block=indices_block,
             quotes_block=quotes_block,
-            supply_block=supply_block,
-            supply_slot=supply_slot,
+            supply_section=supply_section,
+            snapshot_scope=snapshot_scope,
+            price_note=price_note,
         )
     return system, user
 
@@ -707,8 +837,19 @@ def load_replay_record(log_path: Path, run_id: str | None = None) -> dict:
     return usable[-1]
 
 
-def base_record(now: datetime, universe: dict, hashes: dict, arm: str = EXPERIMENT_ARM) -> dict:
-    run_suffix = "-nonews" if arm == ARM_NONEWS else ""
+def base_record(
+    now: datetime,
+    universe: dict,
+    hashes: dict,
+    arm: str = EXPERIMENT_ARM,
+    *,
+    snapshot_sha256: str | None = None,
+    reused_snapshot: bool = False,
+    executed_at: datetime | None = None,
+    supply_ablated: bool = False,
+    snapshot_had_supply: bool | None = None,
+) -> dict:
+    run_suffix = RUN_ID_SUFFIX.get(arm, "")
     return {
         "schema": LOG_SCHEMA,
         "run_id": now.strftime("%Y%m%dT%H%M%S+0900") + "-" + MODEL_ID + run_suffix,
@@ -717,18 +858,30 @@ def base_record(now: datetime, universe: dict, hashes: dict, arm: str = EXPERIME
         "model": MODEL_ID,
         "prompt_version": PROMPT_VERSION,
         # 프롬프트 템플릿 버전·실험 구간 (2026-12-12) — 규칙 파일은 동결, 템플릿만 V2에서 바뀜
-        "prompt_template_version": PROMPT_TEMPLATE_VERSION,
+        # 2026-12-28: --no-supply(ablation)는 수급 섹션을 뺀 템플릿 식별자를 따로 남긴다.
+        "prompt_template_version": PROMPT_TEMPLATE_VERSION_NO_SUPPLY if supply_ablated else PROMPT_TEMPLATE_VERSION,
         "experiment_phase": experiment_phase(now),
         "temperature_requested": TEMPERATURE,
         "seed_requested": SEED,
         "max_output_tokens_requested": MAX_OUTPUT_TOKENS,
+        # timestamp_kst = 이 레코드가 대표하는 시장 스냅샷 시각. --snapshot-file 재사용 시에도
+        # 같은 스냅샷의 Arm 1 / 1-NoNews / 1-NoSupply 레코드가 **같은 timestamp_kst** 를 갖는다.
         "timestamp_kst": now.isoformat(timespec="seconds"),
         "timestamp_utc": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        # 실제 프로세스가 돌기 시작한 시각(참고용 — 재사용 arm 은 스냅샷 시각보다 늦다)
+        "executed_at_kst": (executed_at or now).isoformat(timespec="seconds"),
         # V3 슬롯 ID(2026-12-19): 실행 지터가 있어도 같은 정시 라운드로 1:1 매칭한다.
         **slot_utils.slot_fields(now, "KR_REGULAR"),
         # V3 실험군 구분: 이 스크립트는 논문 비교용 V3-Baseline 만 생산한다.
         # 적중률 개선·사업화 트랙(V3-Alpha)은 별도 arm ID·별도 로그로 분리한다(EXPERIMENT_PROTOCOL_V3 §6).
         "protocol_track": "V3-Baseline",
+        # ── 동결 스냅샷(2026-12-28): 같은 snapshot_sha256 이면 시세·지수·수급·시각이 바이트 동일
+        "snapshot_sha256": snapshot_sha256,
+        "reused_snapshot": bool(reused_snapshot),
+        "snapshot_had_supply": snapshot_had_supply,
+        # 수급 블록 제거(ablation) 여부 — 프롬프트·기록 문맥에서 수급 섹션이 통째로 빠졌는가
+        "supply_ablated": bool(supply_ablated),
+        "no_supply": bool(supply_ablated),
         "universe_count": int(universe.get("count") or len(universe["stocks"])),
         "hashes": hashes,
     }
@@ -752,20 +905,40 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-news", action="store_true",
                         help="뉴스 수집 및 프롬프트 주입 제외(순수 수치 데이터 조건 Arm 1-NoNews 실험용)")
     parser.add_argument("--no-supply", action="store_true",
-                        help="장중 외인·기관 가집계(잠정 수급) 수집 및 프롬프트 주입 제외 — V1 재현·ablation 용")
+                        help="장중 외인·기관 가집계(잠정 수급)를 프롬프트·문맥에서 통째로 제거 — Arm 1-NoSupply ablation "
+                             "(별도 로그 research/data/openai_gpt54mini_nosupply_log.jsonl)")
+    parser.add_argument("--save-snapshot", type=Path, default=None,
+                        help="이 실행에서 수집한 그대로의 시장 스냅샷(시세·지수·수급·뉴스·슬롯 메타)울 JSON 으로 저장")
+    parser.add_argument("--snapshot-file", type=Path, default=None,
+                        help="동결 스냅샷 JSON 을 불러와 라이브 수집 없이 실행(짝지음 arm 들이 바이트 동일 입력을 공유)")
     parser.add_argument("--force-supply", action="store_true",
                         help="장외시간에도 가집계를 조회(디버깅·사전 점검용. 프롬프트·로그에는 그대로 기록됨)")
     parser.add_argument("--timeout", type=float, default=120.0, help="OpenAI 호출 타임아웃(초)")
     args = parser.parse_args(argv)
 
-    arm_label = ARM_NONEWS if args.no_news else EXPERIMENT_ARM
-    if args.no_news:
+    if args.no_news and args.no_supply:
+        arm_label = ARM_NONEWS_NOSUPPLY
+    elif args.no_news:
+        arm_label = ARM_NONEWS
+    elif args.no_supply:
+        arm_label = ARM_NOSUPPLY
+    else:
+        arm_label = EXPERIMENT_ARM
+    # arm 별 기본 로그·preview 경로 (arm 끼리 로그를 섞지 않는다)
+    arm_default_paths = {
+        ARM_NONEWS: (DEFAULT_NONEWS_LOG_PATH, DEFAULT_NONEWS_PREVIEW_PATH),
+        ARM_NOSUPPLY: (DEFAULT_NOSUPPLY_LOG_PATH, DEFAULT_NOSUPPLY_PREVIEW_PATH),
+        ARM_NONEWS_NOSUPPLY: (DEFAULT_NONEWS_NOSUPPLY_LOG_PATH, DEFAULT_NONEWS_NOSUPPLY_PREVIEW_PATH),
+    }
+    if arm_label in arm_default_paths:
+        arm_log, arm_preview = arm_default_paths[arm_label]
         if args.log_path == DEFAULT_LOG_PATH:
-            args.log_path = DEFAULT_NONEWS_LOG_PATH
+            args.log_path = arm_log
         if args.preview_path == DEFAULT_PREVIEW_PATH:
-            args.preview_path = DEFAULT_NONEWS_PREVIEW_PATH
+            args.preview_path = arm_preview
 
-    now = kst_now()
+    executed_at = kst_now().replace(microsecond=0)
+    now = executed_at
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", DEFAULT_BASE_URL).strip() or DEFAULT_BASE_URL
 
@@ -793,8 +966,17 @@ def main(argv: list[str] | None = None) -> int:
         "prompt_version_file": str(RULES_PATH.relative_to(RESEARCH_DIR.parent)),
     }
 
-    # 2) 시장 데이터 수집 (또는 replay: 로그에 보존된 동일 입력 재주입)
+    # 2) 시장 데이터 수집
+    #    · --replay/--replay-run-id: 로그에 보존된 프롬프트 재주입(수집 생략)
+    #    · --snapshot-file: 동결 스냅샷 재사용(라이브 수집 생략 — 짝지음 arm 이 바이트 동일 입력을 공유)
+    #    · --fixture: 오프라인 fixture
+    #    · 그 외: 라이브 수집
     replay_source: dict | None = None
+    snapshot_doc: dict | None = None
+    snapshot_sha256: str | None = None
+    reused_snapshot = False
+    snapshot_had_supply: bool | None = None
+    collection_source = "live"
     if args.replay or args.replay_run_id:
         try:
             replay_source = load_replay_record(args.log_path, args.replay_run_id)
@@ -808,13 +990,51 @@ def main(argv: list[str] | None = None) -> int:
         news = replay_source.get("news") or []
         failed_codes = [c for c in (s["ticker"] for s in universe["stocks"]) if c not in quotes]
         hashes = replay_source.get("hashes") or hashes
+        snapshot_sha256 = replay_source.get("snapshot_sha256")
+        snapshot_had_supply = replay_source.get("snapshot_had_supply")
         print(f"[info] replay: run_id={replay_source['run_id']} 프롬프트 재주입(수집 생략)")
+    elif args.snapshot_file:
+        try:
+            snapshot_doc, snapshot_sha256 = load_snapshot(args.snapshot_file)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[error] 스냅샷 읽기/검증 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return 2
+        if snapshot_doc.get("universe_sha256") and snapshot_doc["universe_sha256"] != hashes["universe_sha256"]:
+            print("[error] 스냅샷 universe_sha256 이 현재 universe_50.json 과 다릅니다 — 같은 유니버스의 스냅샷이 아닙니다.",
+                  file=sys.stderr)
+            return 2
+        if snapshot_doc.get("rules_sha256") and snapshot_doc["rules_sha256"] != hashes["rules_sha256"]:
+            print("[error] 스냅샷 rules_sha256 이 현재 규칙 파일과 다릅니다 — 프롬프트가 달라져 짝지음이 깨집니다.",
+                  file=sys.stderr)
+            return 2
+        snap_now = slot_utils.parse_ts(snapshot_doc.get("captured_at_kst"))
+        if snap_now is None:
+            print("[error] 스냅샷 captured_at_kst 를 해석할 수 없습니다.", file=sys.stderr)
+            return 2
+        # 스냅샷 시각을 그대로 쓴다 → as_of·timestamp_kst·slot_*·run_id 접두가 다른 arm 과 동일
+        now = snap_now.replace(microsecond=0)
+        reused_snapshot = True
+        collection_source = "snapshot"
+        quotes = snapshot_doc.get("quotes") or {}
+        indices = snapshot_doc.get("indices") or {}
+        news = [] if args.no_news else (snapshot_doc.get("news") or [])
+        failed_codes = list(
+            snapshot_doc.get("quotes_missing")
+            or [c for c in (s["ticker"] for s in universe["stocks"]) if c not in quotes]
+        )
+        snapshot_had_supply = bool((snapshot_doc.get("supply") or {}).get("available"))
+        print(f"[info] snapshot 재사용: {args.snapshot_file} snapshot_sha256={snapshot_sha256[:16]}… "
+              f"captured_at_kst={snapshot_doc.get('captured_at_kst')} "
+              f"(수집 생략, quotes={len(quotes)}, indices={len(indices)}, news={len(news)})")
+        if args.fixture:
+            print("[warn] --snapshot-file 이 우선합니다 — --fixture 는 무시됩니다.", file=sys.stderr)
     elif args.fixture:
         try:
             fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
             print(f"[error] fixture 읽기 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 2
+        collection_source = "fixture"
         quotes = fixture.get("quotes") or {}
         indices = fixture.get("indices") or {}
         news = [] if args.no_news else (fixture.get("news") or [])
@@ -833,14 +1053,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if not quotes:
         print("[error] 시세를 하나도 수집하지 못했습니다. 네트워크/네이버 API 상태를 확인하세요.", file=sys.stderr)
-        append_log({**base_record(now, universe, hashes, arm=arm_label), "status": "error", "stage": "collect",
+        append_log({**base_record(now, universe, hashes, arm=arm_label, snapshot_sha256=snapshot_sha256,
+                                  reused_snapshot=reused_snapshot, executed_at=executed_at,
+                                  supply_ablated=bool(args.no_supply), snapshot_had_supply=snapshot_had_supply),
+                    "status": "error", "stage": "collect",
                     "error": "no quotes collected", "failed_codes": failed_codes}, args.log_path)
         return 1
 
-    # 2-1) 장중 외인·기관 가집계(잠정 수급) 수집 — 2026-12-12 추가
+    # 2-1) 장중 외인·기관 가집계(잠정 수급) — 2026-12-12 추가 / 2026-12-28 짝지음 스냅샷 재사용
     #   · replay: 로그에 저장된 프롬프트를 그대로 재주입하므로 수집하지 않는다(메타데이터만 복사).
+    #   · snapshot-file: 스냅샷에 동결된 가집계를 그대로 쓴다(라이브 재조회 없음).
     #   · fixture: "supply" 키가 있으면 그것을 쓴다(오프라인 테스트 재현용).
-    #   · --no-supply: V1 재현/ablation 용으로 호출 자체를 생략.
+    #   · --no-supply: 수급 블록을 프롬프트·문맥에서 통째로 제거한다(Arm 1-NoSupply ablation) — 수집도 생략.
     #   · 그 외: 장중(평일 09:40~15:31 KST)에만 실제 조회. 장외/키없음/실패는 available=False로
     #     내려가고 프롬프트에는 "가집계 미제공" 한 줄만 들어간다(실험은 계속 진행).
     empty_supply = {
@@ -850,9 +1074,16 @@ def main(argv: list[str] | None = None) -> int:
     }
     if args.no_supply:
         supply = {**empty_supply, "reason": "disabled_by_flag (--no-supply)"}
-        print("[info] --no-supply: 장중 가집계 수집 생략 (V1 재현/ablation 조건)")
+        print("[info] --no-supply: 수급 블록을 프롬프트·문맥에서 제거 (Arm 1-NoSupply ablation, 가집계 수집 생략)")
     elif replay_source is not None:
         supply = replay_source.get("supply") or {**empty_supply, "reason": "replay"}
+    elif snapshot_doc is not None:
+        supply = snapshot_doc.get("supply") or {**empty_supply, "reason": "snapshot_without_supply"}
+        if supply.get("available"):
+            print(f"[info] 스냅샷의 장중 수급 가집계 사용: {supply.get('coverage')}/{supply.get('total')}종목 "
+                  f"(입력시각 {supply.get('slot') or '?'})")
+        else:
+            print(f"[info] 스냅샷의 가집계 미제공 — 사유: {supply.get('reason')}")
     elif args.fixture:
         supply = fixture.get("supply") or {**empty_supply, "reason": "fixture_without_supply"}
     else:
@@ -867,10 +1098,31 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"[info] 장중 수급 가집계 미제공 — 사유: {supply.get('reason')}")
 
+    # 2-2) 동결 스냅샷: 라이브/fixture 수집이면 스냅샷 문서를 만들고(해시 계산), --save-snapshot 이면 저장한다.
+    #      --snapshot-file 로 불러온 경우에는 그 스냅샷을 그대로 쓴다(snapshot_sha256 도 동일).
+    if replay_source is None and snapshot_doc is None:
+        snapshot_doc = build_snapshot_doc(
+            now, universe, hashes, quotes, failed_codes, indices, supply, news,
+            source=collection_source,
+        )
+        snapshot_sha256 = snapshot_doc["snapshot_sha256"]
+    if snapshot_doc is not None and snapshot_had_supply is None:
+        snapshot_had_supply = bool((snapshot_doc.get("supply") or {}).get("available"))
+    if args.save_snapshot:
+        if replay_source is not None or snapshot_doc is None:
+            print("[warn] replay 실행에서는 --save-snapshot 에 저장할 새 스냅샷이 없어 생략합니다.", file=sys.stderr)
+        else:
+            if (args.no_news or args.no_supply) and not reused_snapshot:
+                print("[warn] --save-snapshot 과 --no-news/--no-supply 를 함께 쓰면 스냅샷에 그 입력(뉴스/수급)이 비어 있습니다.",
+                      file=sys.stderr)
+            write_snapshot(snapshot_doc, args.save_snapshot)
+            print(f"[info] 시장 스냅샷 저장: {args.save_snapshot} snapshot_sha256={snapshot_sha256}")
+
     # 3) 프롬프트 조립 (replay는 로그 프롬프트를 그대로 사용)
     if replay_source is None:
         system, user = build_prompts(
-            universe, quotes, indices, news, now, include_news=not args.no_news, supply=supply
+            universe, quotes, indices, news, now,
+            include_news=not args.no_news, supply=supply, include_supply=not args.no_supply,
         )
     hashes["prompt_sha256"] = sha256_text(system + "\n\n" + user)
     hashes["system_prompt_sha256"] = sha256_text(system)
@@ -892,12 +1144,18 @@ def main(argv: list[str] | None = None) -> int:
         "no_news": bool(args.no_news),
         # 논문 V2 입력 조건 — 가집계 포함 여부/커버리지 (2026-12-12)
         "no_supply": bool(args.no_supply),
+        "supply_ablated": bool(args.no_supply),
         "supply_data_included": bool(supply.get("available")),
         "supply_coverage": supply.get("coverage", 0),
         "supply_slot": supply.get("slot", ""),
         "supply_reason": supply.get("reason"),
+        # 동결 스냅샷 재사용 여부 (2026-12-28)
+        "reused_snapshot": bool(reused_snapshot),
+        "snapshot_sha256": snapshot_sha256,
+        "snapshot_had_supply": snapshot_had_supply,
+        "snapshot_file": str(args.snapshot_file) if args.snapshot_file else None,
         # --no-news(순수 수치 조건)에도 가집계는 "수치" 데이터라 포함한다(뉴스만 제외).
-        # 조건을 바꾸려면 --no-supply를 함께 줘야 하며, 그 경우에도 log에 구분 자가 남는다.
+        # --no-supply 는 수급 섹션 자체를 프롬프트에서 뺀다(Arm 1-NoSupply).
         "supply_policy": "no-news arm에도 가집계 수급은 수치 데이터로 포함(뉴스만 제외)",
     }
 
@@ -913,7 +1171,9 @@ def main(argv: list[str] | None = None) -> int:
     # 4) dry-run: API 호출 없이 preview만 남긴다(연구 로그는 오염시키지 않음)
     if args.dry_run:
         preview = {
-            **base_record(now, universe, hashes, arm=arm_label),
+            **base_record(now, universe, hashes, arm=arm_label, snapshot_sha256=snapshot_sha256,
+                          reused_snapshot=reused_snapshot, executed_at=executed_at,
+                          supply_ablated=bool(args.no_supply), snapshot_had_supply=snapshot_had_supply),
             "dry_run": True,
             "endpoint": base_url.rstrip("/") + "/chat/completions",
             "input_summary": input_summary,
@@ -951,6 +1211,8 @@ def main(argv: list[str] | None = None) -> int:
         args.preview_path.write_text(json.dumps(preview, ensure_ascii=False, indent=2), encoding="utf-8")
         print("[dry-run] 프롬프트 조립 완료 — API 호출·로그 append 없음")
         print(f"[dry-run] preview: {args.preview_path}")
+        print(f"[dry-run] snapshot_sha256={str(snapshot_sha256)[:16]}… reused_snapshot={reused_snapshot} "
+              f"arm={arm_label}")
         print(f"[dry-run] prompt_sha256={hashes['prompt_sha256'][:16]}…  quotes={len(quotes)} news={len(news)}")
         if api_key:
             print("[dry-run] OPENAI_API_KEY 가 설정되어 있지만 dry-run 이므로 호출하지 않았습니다.")
@@ -964,7 +1226,9 @@ def main(argv: list[str] | None = None) -> int:
     call = call_openai(system, user, api_key, base_url=base_url, timeout=args.timeout)
     effective = call.get("effective_payload") or {}
     record = {
-        **base_record(now, universe, hashes, arm=arm_label),
+        **base_record(now, universe, hashes, arm=arm_label, snapshot_sha256=snapshot_sha256,
+                      reused_snapshot=reused_snapshot, executed_at=executed_at,
+                      supply_ablated=bool(args.no_supply), snapshot_had_supply=snapshot_had_supply),
         "dry_run": False,
         "endpoint": base_url.rstrip("/") + "/chat/completions",
         "input_summary": input_summary,
@@ -989,6 +1253,8 @@ def main(argv: list[str] | None = None) -> int:
             "errors": (supply.get("errors") or [])[:5],
             "fetched_at_kst": supply.get("fetched_at_kst"),
             "disabled_by_flag": bool(args.no_supply),
+            "ablated": bool(args.no_supply),
+            "from_snapshot": bool(reused_snapshot),
         },
         # ── 결정론(재현) 파라미터: 요청값과 실제 전송값을 모두 남긴다
         "determinism": {
