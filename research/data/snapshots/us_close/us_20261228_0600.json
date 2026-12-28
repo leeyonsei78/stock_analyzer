@@ -1,0 +1,100 @@
+{
+  "^GSPC": {
+    "price": 7419.95,
+    "prev": 7430.93,
+    "chg_pct": -0.15,
+    "last_date": "2026-12-28"
+  },
+  "^IXIC": {
+    "price": 25060.2,
+    "prev": 25187.15,
+    "chg_pct": -0.5,
+    "last_date": "2026-12-28"
+  },
+  "^NDX": {
+    "price": 27907.59,
+    "prev": 28003.51,
+    "chg_pct": -0.34,
+    "last_date": "2026-12-28"
+  },
+  "^DJI": {
+    "price": 50507.98,
+    "prev": 50539.15,
+    "chg_pct": -0.06,
+    "last_date": "2026-12-28"
+  },
+  "^RUT": {
+    "price": 2687.17,
+    "prev": 2701.4,
+    "chg_pct": -0.53,
+    "last_date": "2026-12-28"
+  },
+  "^SOX": {
+    "price": 9790.67,
+    "chg_pct": 0.5,
+    "last_date": "2026-12-28"
+  },
+  "^VIX": {
+    "price": 15.55,
+    "prev": 14.82,
+    "chg_pct": 4.93,
+    "last_date": "2026-12-28"
+  },
+  "KO": {
+    "price": 94.85,
+    "prev": 94.07,
+    "chg_pct": 0.83,
+    "last_date": "2026-12-28"
+  },
+  "GILD": {
+    "price": 165.6,
+    "prev": 163.33,
+    "chg_pct": 1.39,
+    "last_date": "2026-12-28"
+  },
+  "UNH": {
+    "price": 355.11,
+    "prev": 350.35,
+    "chg_pct": 1.36,
+    "last_date": "2026-12-28"
+  },
+  "TGT": {
+    "price": 162.24,
+    "chg_pct": 2.75,
+    "last_date": "2026-12-28"
+  },
+  "NVDA": {
+    "price": 141.51,
+    "chg_pct": -0.59,
+    "last_date": "2026-12-28"
+  },
+  "CVX": {
+    "price": 213.3,
+    "prev": 209.73,
+    "chg_pct": 1.7,
+    "last_date": "2026-12-28"
+  },
+  "JNJ": {
+    "price": 259.08,
+    "prev": 257.76,
+    "chg_pct": 0.51,
+    "last_date": "2026-12-28"
+  },
+  "DG": {
+    "price": 143.69,
+    "chg_pct": 3.05,
+    "last_date": "2026-12-28"
+  },
+  "AMAT": {
+    "price": 302.79,
+    "prev": 297.52,
+    "chg_pct": 1.77,
+    "last_date": "2026-12-28"
+  },
+  "META": {
+    "price": 729.06,
+    "prev": 736.89,
+    "chg_pct": -1.06,
+    "last_date": "2026-12-28"
+  }
+}
