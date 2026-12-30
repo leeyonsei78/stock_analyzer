@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "generated_at_kst": "2026-12-31T06:01:22+09:00",
+  "generated_at_kst": "2026-12-31T07:01:50+09:00",
   "generator": "research/verify_reproducibility.py",
-  "git_head_at_generation": "7b05ed57d7f3e0dc4c690cb5ec33d72cca8729e9",
+  "git_head_at_generation": "e97d0bcb5be1b311bb2e647b28c6cfd1eb6aaa45",
   "note": "이 매니페스트는 검증 시점의 원자료 지문(SHA-256)과 재계산 성과를 고정한다. 커밋 이력과 함께 읽어 사후 조작 여부를 입증한다. generated_at_kst는 매 실행마다 갱신된다.",
   "overall_ok": true,
   "v3_gate": {
@@ -44,11 +44,11 @@
     "append_only": {
       "status": "ok",
       "states": {
-        "research/data/research_log.jsonl": "unchanged",
+        "research/data/research_log.jsonl": "append_only_ok",
         "research/data/openai_gpt54mini_log.jsonl": "unchanged",
         "research/data/openai_gpt54mini_nonews_log.jsonl": "unchanged",
-        "research/data/local_llm_log.jsonl": "append_only_ok",
-        "research/data/local_llm_nonews_log.jsonl": "append_only_ok"
+        "research/data/local_llm_log.jsonl": "unchanged",
+        "research/data/local_llm_nonews_log.jsonl": "unchanged"
       },
       "rewritten": []
     },
@@ -71,24 +71,24 @@
       "path": "research/data/research_log.jsonl",
       "kind": "jsonl",
       "exists": true,
-      "bytes": 884062,
-      "records": 251,
+      "bytes": 897462,
+      "records": 252,
       "json_errors": [],
       "json_error_count": 0,
       "timestamp_field": "timestamp_kst",
       "first_timestamp_kst": "2026-12-01T08:00:00+09:00",
-      "last_timestamp_kst": "2026-12-31T06:00:00+09:00",
+      "last_timestamp_kst": "2026-12-31T07:00:00+09:00",
       "missing_timestamps": [],
       "duplicate_timestamps": [],
       "duplicate_count": 0,
       "order_violations": [],
       "monotonic_increasing": true,
-      "sha256": "9a7c697023db1b534275b85085ca71d2ef28966839185ed933f1c322f7bf3057",
-      "prefix_sha256": "3015fb38bf5aa9ea4ae78f62a1e49c218adef89072347f088173251f036cc08f",
-      "last_record_sha256": "24e656aa5491c48833c35b98718be0c3c35285b89b3638da7782dad98d833f8f",
+      "sha256": "660ef05b0dcd35a7703bcd48e4ddd5e56eb98ee477627c2d39125391ecd17e99",
+      "prefix_sha256": "fdc4166a643cbca64a36b41ecf53369730b1e50516170149100a9e1544f92a18",
+      "last_record_sha256": "5414e713199efbf152bba5bf404aadff1f63c5041bfb14cf3ab35bf8312b9b18",
       "append_only": {
-        "status": "unchanged",
-        "detail": "이전 검증 이후 변경 없음"
+        "status": "append_only_ok",
+        "detail": "기존 251건 접두 해시 일치 → 기존 레코드 불변, 1건 추가"
       },
       "ok": true
     },
@@ -162,8 +162,8 @@
       "prefix_sha256": "178a1b17b23d02ad397206f89cfacc6e6ec13ddc8772311b365208ef5f2e8a80",
       "last_record_sha256": "bda0951a3dc78d29217d3395ac49ff24aaa3881407c31d62927afae33a60be40",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 202건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -187,8 +187,8 @@
       "prefix_sha256": "4a0a757bcf21fd9675c561d0f78720966da26f7ebfe4aa7f315b03a01fc8b6e4",
       "last_record_sha256": "9d3100167ef8aea480ccf5cb89ffcd90ca1e4f5d797e8d47c591f36df7cdaaa6",
       "append_only": {
-        "status": "append_only_ok",
-        "detail": "기존 145건 접두 해시 일치 → 기존 레코드 불변, 6건 추가"
+        "status": "unchanged",
+        "detail": "이전 검증 이후 변경 없음"
       },
       "ok": true
     },
@@ -608,6 +608,6 @@
   },
   "previous_manifest": {
     "present": true,
-    "generated_at_kst": "2026-12-31T06:01:08+09:00"
+    "generated_at_kst": "2026-12-31T06:01:22+09:00"
   }
 }
